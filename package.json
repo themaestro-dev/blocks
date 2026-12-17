@@ -1,0 +1,32 @@
+{
+  "name": "blocks",
+  "private": true,
+  "type": "module",
+  "description": "Shared building blocks of the maestro method: versioned npm packages.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "tsc -p tsconfig.json --noEmit && npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "licenses": "license-checker-rseidelsohn --excludePrivatePackages --onlyAllow \"$(cat .licenses-allowed)\" --summary",
+    "audit": "npm audit --audit-level=high",
+    "deny-list": "node scripts/check-deny-list.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "license-checker-rseidelsohn": "4.4.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vitest": "5.1.2",
+    "yaml": "2.9.1"
+  }
+}
