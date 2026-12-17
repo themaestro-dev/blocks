@@ -1,0 +1,37 @@
+{
+  "name": "@themaestro/mcp-connector",
+  "version": "0.1.0",
+  "description": "A connector for a person's own AI assistant: the address, its 401 and sign-in discovery, the admission, the host rule and the tool list. A product supplies its tools and what each person may reach.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/themaestro-dev/blocks.git",
+    "directory": "packages/mcp-connector"
+  },
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "files": ["dist", "CHANGELOG.md", "ADOPT.md"],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./fastify": { "types": "./dist/fastify.d.ts", "default": "./dist/fastify.js" }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "jose": "6.3.1"
+  },
+  "peerDependencies": {
+    "fastify": ">=5"
+  },
+  "peerDependenciesMeta": {
+    "fastify": { "optional": true }
+  },
+  "devDependencies": {
+    "fastify": "5.12.10"
+  }
+}
