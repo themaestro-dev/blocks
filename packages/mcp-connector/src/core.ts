@@ -17,7 +17,7 @@ import { addressPath, checkAddress, metadataAddress, metadataPath } from "./addr
 import { Forbidden, Unauthenticated } from "./errors.js";
 import { checkTools, listing } from "./tools.js";
 import { arrivedAtAddress } from "./host.js";
-import { createVerifier, type VerifiedToken } from "./verify.js";
+import { checkAlgorithms, createVerifier, type VerifiedToken } from "./verify.js";
 import {
   ToolContent,
   type Connector,
@@ -79,11 +79,40 @@ function admitToken(token: VerifiedToken, address: ConnectorAddress): string {
 const lowerCased = (headers: ConnectorRequest["headers"]): ConnectorRequest["headers"] =>
   Object.fromEntries(Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value]));
 
+const LOCAL = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/** What a connector cannot be created without: a function where a function is called, an issuer that can be compared. */
+function checkOptions<Context>(options: ConnectorOptions<Context>): void {
+  if (typeof options.issuer !== "string" || options.issuer === "")
+    throw new Error("The connector's `issuer` is required: a token's `iss` is compared with it.");
+  let issuer: URL;
+  try {
+    issuer = new URL(options.issuer);
+  } catch {
+    throw new Error(`The connector's issuer ${JSON.stringify(options.issuer)} is not a URL.`);
+  }
+  if (issuer.protocol !== "https:" && !(issuer.protocol === "http:" && LOCAL.has(issuer.hostname)))
+    throw new Error(`The connector's issuer ${JSON.stringify(options.issuer)} is not an https URL.`);
+  const jwks = options.jwks as unknown;
+  if (typeof jwks !== "function" && !(jwks instanceof URL) && (typeof jwks !== "string" || jwks === ""))
+    throw new Error("The connector's `jwks` is the address of the issuer's keys, or a key resolver.");
+  if (typeof options.arrivedHost !== "function")
+    throw new Error(
+      "The connector's `arrivedHost` is required: a function from the request to the host it arrived on. Choose `gatewayArrivedHost` (only behind API Gateway with the Lambda Web Adapter) or `hostHeaderArrivedHost` (only where a proxy sets `Host` and the server cannot be reached past it).",
+    );
+  if (typeof options.admit !== "function") throw new Error("The connector's `admit` is required: it says what each person may reach.");
+  if (!Array.isArray(options.addresses) || !Array.isArray(options.tools))
+    throw new Error("The connector's `addresses` and `tools` are lists.");
+  if (options.algorithms !== undefined) checkAlgorithms(options.algorithms);
+}
+
 /**
- * Creates a connector. Throws, naming what is wrong, for an address that is not canonical or admits no client, for
+ * Creates a connector. Throws, naming what is wrong, for an issuer that is missing or not https, an `arrivedHost` or
+ * `admit` that is not a function, algorithms that name `none` or an `HS*`, an address that is not canonical or admits no client, for
  * two addresses that are one, and for a tool that does not say whether it only reads or may be destructive.
  */
 export function createConnector<Context = unknown>(options: ConnectorOptions<Context>): Connector {
+  checkOptions(options);
   const addresses = [...options.addresses];
   const seen = new Set<string>();
   for (const address of addresses) {
@@ -92,7 +121,7 @@ export function createConnector<Context = unknown>(options: ConnectorOptions<Con
     seen.add(address.url);
   }
   const tools = checkTools(options.tools);
-  const verifier = createVerifier(options.issuer, options.jwks);
+  const verifier = createVerifier(options.issuer, options.jwks, options.algorithms);
   const version = options.version ?? "0.1.0";
   const text = (value: string | ((address: ConnectorAddress) => string), address: ConnectorAddress): string =>
     typeof value === "function" ? value(address) : value;

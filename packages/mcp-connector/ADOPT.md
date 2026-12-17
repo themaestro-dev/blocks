@@ -14,8 +14,8 @@ clients yourself.
 ## 2. What you need first
 
 - **Node 22 or later**, ESM. A Fastify API for the adapter in the package; another framework calls the core.
-- **An issuer** whose tokens carry `iss`, `sub`, `prn` (the principal id), `azp` (the client) and an `aud` that
-  is the connector's address alone, for a public client bound to that one address; and its JWKS address.
+- **An issuer** whose tokens carry `iss`, `exp`, `sub`, `prn` (the principal id), `azp` (the client) and an `aud` that
+  is the connector's address alone, signed with an asymmetric algorithm, for a public client bound to that one address; and its JWKS address.
 - **A decision of the product's on its tools**, written or cited (step 1 below).
 - **Nothing secret.** The block holds no secret and reads nothing from the environment: every option is given at
   mount. Where the product keeps the issuer's address or the list of clients is its own configuration.
@@ -30,25 +30,37 @@ clients yourself.
    ```
    npm install --save-exact @themaestro/mcp-connector
    ```
-3. **Mount it at the product's address** with its tools, its admission and its name:
+3. **Mount it at the product's address** with its tools, its admission, its name, its issuer and **its `arrivedHost`**:
    ```ts
    import { registerConnector } from "@themaestro/mcp-connector/fastify";
-   registerConnector(app, { addresses, tools, admit, name, instructions, issuer, jwks });
+   const connector = registerConnector(app, { addresses, tools, admit, name, instructions, issuer, jwks, arrivedHost });
    ```
-   Creating it throws, naming the tool, for a tool that says neither `readOnlyHint` nor `destructiveHint`.
-   Make your own verifier refuse a token whose `aud` names a connector address
-   (`connector.isConnectorAudience`), on every route that is not a connector's.
-4. **Name the address and the assistants in the product's configuration, and register the clients at the issuer**
+   Creating it throws, naming what is wrong, for a tool that says neither `readOnlyHint` nor `destructiveHint`, for an
+   issuer that is not an `https` URL, for algorithms that name `none` or an `HS*`, and for an `arrivedHost` that is
+   not a function. **There is no default for `arrivedHost`, and the choice is a security choice:**
+   - `gatewayArrivedHost` only behind API Gateway with the Lambda Web Adapter (it trusts `x-amzn-request-context`,
+     which only the adapter overwrites); on any other platform a caller sets that header and passes the host rule.
+   - `hostHeaderArrivedHost` for a server whose proxy sets `Host` and that cannot be reached except through the
+     proxy; it reads `Host` and nothing else.
+   The wrong one defeats the host rule. Test it in the product: a request to the server's own address with a forged
+   `x-amzn-request-context` or `X-Forwarded-Host` naming the connector's host must be a `404`.
+4. **Make the product's own verifier refuse a connector token on every other route.** It MUST, with the helper the
+   connector gives: `connector.isConnectorAudience(payload.aud)` is true for a token whose `aud` names a connector
+   address, alone or beside another audience, and your verifier then answers 401. Without this step a connector token,
+   held in an assistant vendor's cloud, is good on your whole API. Add a test of your own: a token for the address
+   is refused on an ordinary route and admitted at the address.
+5. **Name the address and the assistants in the product's configuration, and register the clients at the issuer**
    before anyone signs in: one public client per assistant, Authorization Code only, that assistant's fixed
    `https` callbacks, bound to the address as its one resource, no secret. The client ids you name in `clients`
    are those. Check the issuer's seed against the clients the address admits in a test of your own.
-5. **Route the address and its metadata on the product's own domain**, and make sure the edge neither challenges
+6. **Route the address and its metadata on the product's own domain**, and make sure the edge neither challenges
    nor caches an assistant's calls: a challenge page is not a 401, and the connector then fails to connect. The
    metadata is at `/.well-known/oauth-protected-resource` followed by the address's path, on the address's own host.
-6. **Place the screen on a signed-in page** where the person can see and end their connections. It is a later
+7. **Place the screen on a signed-in page** where the person can see and end their connections. It is a later
    package; until it exists, say in the product's own pages where a person ends an assistant's sign-in at the issuer.
-7. **The live checks**, once deployed: a 401 with its metadata without a token; a sign-in from one assistant; a read
-   through it; a token for another address refused; a connection ended.
+8. **The live checks**, once deployed: a 401 with its metadata without a token; the same path on another host a 404;
+   a sign-in from one assistant; a read through it; a token for another address refused; a connector token refused on
+   an ordinary route of the product; a connection ended.
 
 ## 4. How to try it
 

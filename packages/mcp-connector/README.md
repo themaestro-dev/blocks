@@ -19,7 +19,7 @@ On Fastify, in one call:
 
 ```ts
 import Fastify from "fastify";
-import { Forbidden } from "@themaestro/mcp-connector";
+import { Forbidden, hostHeaderArrivedHost } from "@themaestro/mcp-connector";
 import { registerConnector } from "@themaestro/mcp-connector/fastify";
 
 const app = Fastify();
@@ -44,6 +44,8 @@ registerConnector(app, {
   instructions: "The projects of the person who signed in.",
   issuer: "https://id.example.test",
   jwks: "https://id.example.test/.well-known/jwks.json",
+  // Required, and chosen by you: see "Choosing `arrivedHost`" below.
+  arrivedHost: hostHeaderArrivedHost,
 });
 ```
 
@@ -51,9 +53,9 @@ The core takes a request and returns a response, and imports no web framework. O
 yourself:
 
 ```ts
-import { createConnector, gatewayArrivedHost } from "@themaestro/mcp-connector";
+import { createConnector, hostHeaderArrivedHost } from "@themaestro/mcp-connector";
 
-const connector = createConnector({ ...options, arrivedHost: gatewayArrivedHost });
+const connector = createConnector({ ...options, arrivedHost: hostHeaderArrivedHost });
 const answer = await connector.handle({ method, path, headers, body }); // { status, headers, body? }
 ```
 
@@ -68,14 +70,32 @@ different option.
 | `tools` | Each with a `name`, `title`, `description`, `inputSchema`, `annotations` and `run`. **Each must say `readOnlyHint` or `destructiveHint`**: a tool that says neither (or both) makes creating the connector throw, naming the tool. |
 | `admit` | From the verified person and the address to the product's own context, or a refusal by throwing `Forbidden`, whose message is what the 403 says. It runs after the token is admitted and before any tool. |
 | `name`, `instructions` | What `initialize` gives: the server name a person sees in their assistant, and the instructions for the assistant's model. Each is a string or a function of the address. The package fixes neither. `version` is optional. |
-| `issuer`, `jwks` | The `iss` a token must carry, published as the one `authorization_servers` entry; and its keys, as the address of its JWKS or a key resolver. |
-| `arrivedHost` | A function from the request to the host it arrived on, as the platform reports it. The Fastify adapter's default is API Gateway's request context as the Lambda Web Adapter passes it (`x-amzn-request-context`, its `domainName`), and the `Host` header only where there is none. `gatewayArrivedHost` is that default, exported. |
+| `issuer`, `jwks` | The `iss` a token must carry, published as the one `authorization_servers` entry; and its keys, as the address of its JWKS or a key resolver. The issuer is required, and a non-empty `https` URL (`http` only for `localhost`, `127.0.0.1` or `[::1]`, so a test can run), or creating the connector throws. |
+| `algorithms` | The signing algorithms a token may use. Default: `RS256`, `PS256`, `ES256`, `EdDSA` and their 384 and 512 forms. `none` and every `HS*` are refused at creation, because a shared secret signs what it verifies. A token must also carry an `exp`. |
+| `arrivedHost` | **Required; there is no default, in the core or in the Fastify adapter.** A function from the request to the host it arrived on, as the platform reports it. Choose it with care: see below. |
 | `log` | Where a line is logged. The Fastify adapter defaults to the request's own logger. |
+
+### Choosing `arrivedHost`
+
+The host rule is only as good as the host it is given, so the package gives two functions and says when each is right.
+The wrong one defeats the rule: a caller then passes it by sending the header the function trusts.
+
+- `gatewayArrivedHost`: **only behind API Gateway with the Lambda Web Adapter.** It reads the gateway's request context
+  from `x-amzn-request-context`, which only the adapter overwrites on every invocation, and the `Host` header only where
+  there is no context. **It is unsafe anywhere else:** a caller sets that header on any other platform, and with it any
+  host.
+- `hostHeaderArrivedHost`: for a server whose proxy sets `Host` and that cannot be reached except through that proxy
+  (a container behind a load balancer). It reads `Host` and nothing else, never the request context, `X-Forwarded-Host`
+  or `Forwarded`. On a server a caller can reach directly, the caller sets `Host`, and the rule does not hold.
+
+Neither reads `X-Forwarded-Host` or `Forwarded`. Another platform is another function you write: `(request) => { source,
+host }`, with `source` `request-context` for a host name the platform reports (compared with the address's host name)
+or `host-header` for a `host[:port]` (compared with the address's host and port).
 
 What a tool is given (`run(call)`): the `person` (`id`, `subject`, `displayName`, `named`, `claims`), the `context`
 the product's admission made, the `address`, `channel: "mcp-connector"`, the `client` from the verified token, the
 tool's `name` and its `arguments`. A tool returns plain JSON, or a `ToolContent` for content blocks; a tool that
-throws is a result with `isError` carrying the error's message, so write messages for the assistant's model.
+throws is a result with `isError` carrying the error's message word for word, so write messages for the assistant's model, and throw only messages you are content for the assistant's vendor to hold.
 
 ## What it does
 
@@ -119,11 +139,14 @@ a person, an agent or a workload; a `principal_kind` that contradicts it is a 40
 The catalogue of assistants, with the credentials for a realm's seed and the clients an address admits built from
 it, and the *Connect your assistant* screen, are later versions and a later package.
 
-## Where it goes wrong, and what to do
+## What your own verifier must do
 
-A token issued for a connector address is good at that address alone. Your own verifier must refuse such a token on
-every route that is not a connector's: `connector.isConnectorAudience(token.aud)` says whether an `aud` names one.
-The connector itself refuses every token that is not issued for its address alone.
+1. **Refuse a connector token on every other route of the product.** A token issued for a connector address is good at
+   that address alone, and the connector refuses every token that is not issued for its address alone; but your own
+   routes are checked by your own verifier, which the connector cannot reach. **It MUST refuse a token whose `aud` names
+   a connector address, with `connector.isConnectorAudience(payload.aud)`**, including a token that names one beside an
+   audience your routes take. Without it, a token a vendor's cloud holds is good on your whole API with a person's
+   authority. `registerConnector` and `createConnector` return the connector for this.
 
 ## Checks
 

@@ -22,13 +22,34 @@ export interface Verifier {
 
 const PRINCIPAL_ID = /^prn-([haw])-[a-z0-9][a-z0-9._-]{0,62}$/;
 
-export function createVerifier(issuer: string, jwks: string | URL | JWTVerifyGetKey): Verifier {
+/** The signing algorithms a token may use unless the product names others: the asymmetric ones. */
+export const DEFAULT_ALGORITHMS: readonly string[] = [
+  "RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512", "EdDSA",
+];
+
+/** Throws unless the algorithms are a non-empty list with no `none` and no `HS*`. */
+export function checkAlgorithms(algorithms: readonly string[]): void {
+  if (!Array.isArray(algorithms) || algorithms.length === 0)
+    throw new Error("The connector's `algorithms` is a non-empty list of signing algorithms.");
+  for (const algorithm of algorithms) {
+    if (typeof algorithm !== "string" || /^(none|hs)/i.test(algorithm))
+      throw new Error(
+        `The connector's \`algorithms\` names ${JSON.stringify(algorithm)}: \`none\` and the HS* algorithms are refused, because a shared secret signs what it verifies.`,
+      );
+  }
+}
+
+export function createVerifier(
+  issuer: string,
+  jwks: string | URL | JWTVerifyGetKey,
+  algorithms: readonly string[] = DEFAULT_ALGORITHMS,
+): Verifier {
   const keys: JWTVerifyGetKey = typeof jwks === "function" ? jwks : createRemoteJWKSet(new URL(jwks));
   return {
     async verify(token, resource) {
       let payload: JWTPayload;
       try {
-        ({ payload } = await jwtVerify(token, keys, { issuer, audience: resource }));
+        ({ payload } = await jwtVerify(token, keys, { issuer, audience: resource, algorithms: [...algorithms], requiredClaims: ["exp"] }));
       } catch (error) {
         throw new Unauthenticated(`Token rejected: ${(error as Error).message}`);
       }

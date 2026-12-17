@@ -131,13 +131,6 @@ export function options(issuer: Issuer, overrides: Partial<ConnectorOptions<Cont
   };
 }
 
-/** The options as a product gives them to the Fastify adapter, which supplies the host itself. */
-export function adapterOptions(issuer: Issuer): Omit<ConnectorOptions<Context>, "arrivedHost"> {
-  const { arrivedHost, ...rest } = options(issuer);
-  void arrivedHost;
-  return rest;
-}
-
 export interface Rpc {
   status: number;
   headers: Record<string, unknown>;
@@ -178,8 +171,7 @@ let rpcId = 0;
 /** The connector mounted on Fastify, beside two routes of the product's own that it must leave alone. */
 export async function startWorld(issuer: Issuer, overrides: Partial<ConnectorOptions<Context>> = {}): Promise<World> {
   const app = Fastify();
-  const { arrivedHost, ...rest } = options(issuer, overrides);
-  const connector = registerConnector<Context>(app, { ...rest, ...(overrides.arrivedHost ? { arrivedHost } : {}) });
+  const connector = registerConnector<Context>(app, options(issuer, overrides));
   app.get("/health", async () => ({ ok: true }));
   app.get("/.well-known/oauth-protected-resource", async () => ({ resource: BRIDGE }));
   app.post("/v1/mcp", async () => ({ jsonrpc: "2.0", id: 1, result: { tools: [] } }));
