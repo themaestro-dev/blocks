@@ -7,19 +7,15 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { addressPath, metadataPath } from "./address.js";
 import { createConnector } from "./core.js";
-import { gatewayArrivedHost } from "./host.js";
 import type { Connector, ConnectorOptions, ConnectorRequest, Logger } from "./types.js";
 
-export type FastifyConnectorOptions<Context> = Omit<ConnectorOptions<Context>, "arrivedHost" | "log"> & {
-  /**
-   * The host a request arrived on. Default: API Gateway's request context as the Lambda Web Adapter passes it
-   * (`x-amzn-request-context`, its `domainName`), and the `Host` header only where there is none; never
-   * `X-Forwarded-Host` or `Forwarded`.
-   */
-  arrivedHost?: ConnectorOptions<Context>["arrivedHost"];
-  /** Where a line is logged. Default: the request's own logger, so a line carries its request id. */
-  log?: Logger;
-};
+/**
+ * The core's options, with `arrivedHost` required as it is there: there is no default, because choosing it is choosing
+ * whether the host rule holds. `gatewayArrivedHost` is right only behind API Gateway with the Lambda Web Adapter;
+ * `hostHeaderArrivedHost` only where a proxy sets `Host` and the server cannot be reached past it. `log` defaults to the
+ * request's own logger, so a line carries its request id.
+ */
+export type FastifyConnectorOptions<Context> = ConnectorOptions<Context>;
 
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 
@@ -37,12 +33,8 @@ export function registerConnector<Context = unknown>(
   app: FastifyInstance,
   options: FastifyConnectorOptions<Context>,
 ): Connector {
-  const { arrivedHost, log, ...rest } = options;
-  const connector = createConnector<Context>({
-    ...rest,
-    arrivedHost: arrivedHost ?? gatewayArrivedHost,
-    ...(log ? { log } : {}),
-  });
+  const { log } = options;
+  const connector = createConnector<Context>(options);
   const paths = new Set(connector.addresses.flatMap((address) => [addressPath(address), metadataPath(address)]));
   for (const url of paths) {
     app.route({

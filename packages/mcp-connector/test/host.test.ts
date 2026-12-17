@@ -5,7 +5,7 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { arrivedAtAddress, gatewayArrivedHost, type ConnectorAddress } from "../src/index.js";
+import { arrivedAtAddress, gatewayArrivedHost, hostHeaderArrivedHost, type ConnectorAddress } from "../src/index.js";
 import {
   CLAUDE,
   ELSEWHERE,
@@ -66,6 +66,31 @@ describe("gatewayArrivedHost", () => {
     expect(arrivedHost({ "x-amzn-request-context": [context("app.aannemer-x.example"), context("other.example")] }).host).toBe(
       "app.aannemer-x.example",
     );
+  });
+});
+
+describe("hostHeaderArrivedHost", () => {
+  it("reads the Host header and nothing else: not the request context, X-Forwarded-Host or Forwarded", () => {
+    expect(
+      hostHeaderArrivedHost({
+        headers: {
+          host: "10.0.0.5:8080",
+          "x-amzn-request-context": context("app.aannemer-x.example"),
+          "x-forwarded-host": "app.aannemer-x.example",
+          forwarded: "host=app.aannemer-x.example",
+        },
+      }),
+    ).toEqual({ source: "host-header", host: "10.0.0.5:8080" });
+    expect(hostHeaderArrivedHost({ headers: { "x-forwarded-host": "app.aannemer-x.example" } })).toEqual({ source: "host-header" });
+    expect(hostHeaderArrivedHost({ headers: { host: ["app.aannemer-x.example", "other.example"] } }).host).toBe("app.aannemer-x.example");
+    expect(hostHeaderArrivedHost({ headers: { host: "" } })).toEqual({ source: "host-header" });
+  });
+
+  it("matches the address by its host, with a default port left out", () => {
+    const at = (host: string) => arrivedAtAddress(hostHeaderArrivedHost({ headers: { host } }), address);
+    expect(at("app.aannemer-x.example")).toBe(true);
+    expect(at("app.aannemer-x.example:443")).toBe(true);
+    expect(at("10.0.0.5:8080")).toBe(false);
   });
 });
 

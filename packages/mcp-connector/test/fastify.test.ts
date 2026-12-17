@@ -3,7 +3,8 @@
 import Fastify from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { registerConnector } from "../src/fastify.js";
-import { HERE, NORTH, SOUTH, adapterOptions, pathOf, metadataPathOf, startIssuer, type Issuer } from "./harness.js";
+import { gatewayArrivedHost, hostHeaderArrivedHost } from "../src/index.js";
+import { ELSEWHERE, HERE, NORTH, SOUTH, options, pathOf, metadataPathOf, startIssuer, type Issuer } from "./harness.js";
 
 let issuer: Issuer;
 beforeAll(async () => {
@@ -13,7 +14,7 @@ afterAll(() => issuer.close());
 
 const mount = async (log?: (e: unknown) => void) => {
   const app = Fastify();
-  const connector = registerConnector(app, { ...adapterOptions(issuer), ...(log ? { log } : {}) });
+  const connector = registerConnector(app, { ...options(issuer), ...(log ? { log } : {}) });
   await app.ready();
   return { app, connector };
 };
@@ -34,7 +35,18 @@ describe("the Fastify adapter", () => {
     await app.close();
   });
 
-  it("defaults the host to the gateway's request context, and `Host` only where there is none", async () => {
+  it("has no default arrival host: creating the adapter without `arrivedHost` throws, and mounts nothing", async () => {
+    const app = Fastify();
+    const { arrivedHost, ...without } = options(issuer);
+    void arrivedHost;
+    expect(() => registerConnector(app, without as never)).toThrow(/`arrivedHost` is required.*gatewayArrivedHost.*hostHeaderArrivedHost/);
+    expect(() => registerConnector(app, { ...without, arrivedHost: "gateway" } as never)).toThrow(/`arrivedHost` is required/);
+    await app.ready();
+    expect((await app.inject({ method: "GET", url: metadataPathOf(NORTH), headers: { host: HERE } })).statusCode).toBe(404);
+    await app.close();
+  });
+
+  it("reads the gateway's request context with `gatewayArrivedHost`, and `Host` only where there is none", async () => {
     const { app } = await mount();
     const send = (headers: Record<string, string>) =>
       app.inject({ method: "GET", url: metadataPathOf(NORTH), headers });
@@ -47,6 +59,37 @@ describe("the Fastify adapter", () => {
       (await send({ host: HERE, "x-amzn-request-context": JSON.stringify({ domainName: "elsewhere.example" }) })).statusCode,
     ).toBe(404);
     expect((await send({ host: "elsewhere.example", "x-forwarded-host": HERE })).statusCode).toBe(404);
+    await app.close();
+  });
+
+  it("is not fooled by a forged request context with `hostHeaderArrivedHost`: another host stays a 404", async () => {
+    const app = Fastify();
+    registerConnector(app, { ...options(issuer), arrivedHost: hostHeaderArrivedHost });
+    await app.ready();
+    const forged = JSON.stringify({ accountId: "1", domainName: HERE });
+    const send = (headers: Record<string, string>, method: "GET" | "POST" = "GET") =>
+      app.inject({
+        method,
+        url: method === "GET" ? metadataPathOf(NORTH) : pathOf(NORTH),
+        headers,
+        ...(method === "POST" ? { payload: { jsonrpc: "2.0", id: 1, method: "initialize" } } : {}),
+      });
+    // The caller reaches the server on its own address and claims, in a header it sets, the address's host.
+    for (const method of ["GET", "POST"] as const) {
+      for (const host of ["10.0.0.5:8080", ELSEWHERE]) {
+        expect((await send({ host, "x-amzn-request-context": forged, "x-forwarded-host": HERE, forwarded: `host=${HERE}` }, method)).statusCode, `${method} ${host}`).toBe(404);
+      }
+    }
+    // The same forged request is passed by `gatewayArrivedHost`, which is why it is for API Gateway alone.
+    const gateway = Fastify();
+    registerConnector(gateway, { ...options(issuer), arrivedHost: gatewayArrivedHost });
+    await gateway.ready();
+    expect(
+      (await gateway.inject({ method: "GET", url: metadataPathOf(NORTH), headers: { host: "10.0.0.5:8080", "x-amzn-request-context": forged } })).statusCode,
+    ).toBe(200);
+    // And the Host header the proxy sets is the rule.
+    expect((await send({ host: HERE })).statusCode).toBe(200);
+    await gateway.close();
     await app.close();
   });
 
@@ -78,7 +121,7 @@ describe("the Fastify adapter", () => {
     await app.close();
 
     const own = Fastify({ logger: { level: "info", stream: { write: (line: string) => lines.push(JSON.parse(line)) } } });
-    registerConnector(own, adapterOptions(issuer));
+    registerConnector(own, options(issuer));
     await own.ready();
     lines.length = 0;
     await own.inject({ method: "POST", url: pathOf(NORTH), headers: { host: HERE }, payload: { jsonrpc: "2.0", id: 1, method: "initialize" } });

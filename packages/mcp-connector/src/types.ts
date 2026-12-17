@@ -131,14 +131,28 @@ export interface ConnectorOptions<Context = unknown> {
   instructions: string | ((address: ConnectorAddress) => string);
   /** The server's version, as `initialize` gives it. Default `0.1.0`. */
   version?: string;
-  /** The issuer: the `iss` a token must carry, and the one entry of `authorization_servers` the connector publishes. */
+  /**
+   * The issuer: the `iss` a token must carry, and the one entry of `authorization_servers` the connector publishes.
+   * Required: a non-empty `https` URL (`http` only for `localhost`, `127.0.0.1` or `[::1]`, for a test), or creating
+   * the connector throws.
+   */
   issuer: string;
   /** The issuer's keys: the address of its JWKS, or a key resolver. */
   jwks: string | URL | JWTVerifyGetKey;
   /**
-   * The host a request arrived on, as the platform reports it, never one a caller sets. A function of the
-   * request, so a platform other than the default one is another function and not another package.
-   * {@link gatewayArrivedHost} is the one for API Gateway behind the Lambda Web Adapter.
+   * The signing algorithms a token may use. Default: the asymmetric ones, `RS256`, `RS384`, `RS512`, `PS256`, `PS384`,
+   * `PS512`, `ES256`, `ES384`, `ES512` and `EdDSA`. Creating the connector throws for `none`, for any `HS*` (a shared
+   * secret signs what it verifies) and for an empty list.
+   */
+  algorithms?: readonly string[];
+  /**
+   * The host a request arrived on, as the platform reports it, never one a caller sets. **Required, and there is no
+   * default: choosing it is choosing whether the host rule holds.** A function of the request.
+   * - {@link gatewayArrivedHost}: ONLY behind API Gateway with the Lambda Web Adapter, the one thing that overwrites
+   *   `x-amzn-request-context` on every invocation. Anywhere else a caller sets that header and passes the host rule.
+   * - {@link hostHeaderArrivedHost}: for a server whose proxy sets `Host` and that cannot be reached except through
+   *   that proxy. It reads `Host` and nothing else.
+   * The wrong one defeats the host rule.
    */
   arrivedHost(request: ConnectorRequest): ArrivedHost;
   /** Where the connector logs. Default: nowhere. */
@@ -149,7 +163,7 @@ export interface ConnectorOptions<Context = unknown> {
 export interface Connector {
   /** The addresses it was given, in the order they were given. */
   readonly addresses: readonly ConnectorAddress[];
-  /** Answers a request. Never throws for what a caller sent; what a product's admission or tool throws other than a refusal is a 500, or an `isError` result. */
+  /** Answers a request. It does not throw for anything a caller sent; what a product's admission or tool throws other than a refusal is a 500, or an `isError` result. */
   handle(request: ConnectorRequest, options?: { log?: Logger }): Promise<ConnectorResponse>;
   /**
    * Whether an `aud` claim names a connector address of this connector. A product's own verifier uses it to refuse such
