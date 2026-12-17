@@ -1,0 +1,3 @@
+# The default rules of gitleaks, and nothing allowed on top of them.
+[extend]
+useDefault = true
