@@ -1,6 +1,6 @@
 # Publishes one package, from one pushed tag `<package>@<version>`, on GitHub's own runner, with a
 # provenance statement naming this repository, the commit and this workflow. No other event publishes.
-# The token is the repository secret NPM_TOKEN, held by name only.
+# The token is the secret NPM_TOKEN of the environment `npm`, held by name only.
 name: release
 
 on:
@@ -18,6 +18,9 @@ jobs:
   release:
     name: release
     runs-on: ubuntu-latest
+    # The token is this environment's secret, never the repository's: a repository secret is readable by a
+    # workflow on any branch. The environment admits only a tag `<package>@<version>` and waits for its reviewer.
+    environment: npm
     permissions:
       contents: read
       id-token: write

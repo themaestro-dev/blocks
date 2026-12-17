@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
-type Job = { "runs-on"?: unknown; steps?: { uses?: string; run?: string }[]; permissions?: Record<string, string> };
+type Job = { "runs-on"?: unknown; environment?: unknown; steps?: { uses?: string; run?: string }[]; permissions?: Record<string, string> };
 type Workflow = { on: unknown; permissions?: Record<string, string>; jobs: Record<string, Job> };
 
 const dir = join(import.meta.dirname, "..", ".github", "workflows");
@@ -105,10 +105,42 @@ describe("release.yml", () => {
     expect(at(/npm test|vitest/)).toBeLessThan(at(/npm publish/));
   });
 
-  it("is the only workflow that publishes or can write an id token", () => {
+  it("publishes from the environment npm, whose secret the token is, so no other branch's workflow reads it", () => {
+    const release = doc.jobs["release"]!;
+    expect(release.environment).toBe("npm");
+    const publishing = Object.entries(doc.jobs).filter(([, job]) =>
+      (job.steps ?? []).some((step) => /npm\s+publish/.test(step.run ?? "")),
+    );
+    expect(publishing.map(([name]) => name)).toEqual(["release"]);
+    expect(publishing.every(([, job]) => job.environment === "npm")).toBe(true);
+  });
+
+  it("keeps the check that the tag is on main", () => {
+    expect(text).toMatch(/merge-base --is-ancestor[^\n]*origin\/main/);
+  });
+
+  it("is the only workflow that publishes, writes an id token or reaches the secrets", () => {
+    const forbidden: [string, RegExp][] = [
+      ["a publish", /\b(npm|yarn|pnpm)\s+(\S+\s+)*pub(lish)?\b/i],
+      ["an id token", /id-token/],
+      ["the token", /NPM_TOKEN|NODE_AUTH_TOKEN/],
+      ["every permission", /write-all/],
+      ["a dump of the secrets", /toJSON\s*\(\s*secrets/i],
+      ["an indexed secret", /secrets\s*\[/],
+      ["inherited secrets", /secrets:\s*inherit/],
+    ];
     for (const [name, { text: other }] of workflows) {
       if (name === "release.yml") continue;
-      expect(other, name).not.toMatch(/npm publish|id-token|NPM_TOKEN/);
+      for (const [what, pattern] of forbidden) {
+        expect(other, `${name} holds ${what}`).not.toMatch(pattern);
+      }
+    }
+  });
+
+  it("is refused any other workflow that holds one of those, as the check itself would", () => {
+    const sample = "run: npm   publish -w x\nrun: npm pub\npermissions: write-all\n${{ toJSON(secrets) }}\n${{ secrets['A'] }}";
+    for (const pattern of [/\b(npm|yarn|pnpm)\s+(\S+\s+)*pub(lish)?\b/i, /write-all/, /toJSON\s*\(\s*secrets/i, /secrets\s*\[/]) {
+      expect(sample).toMatch(pattern);
     }
   });
 });

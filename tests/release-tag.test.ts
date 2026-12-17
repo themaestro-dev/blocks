@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { checkRelease, parseTag } from "../scripts/release-tag.mjs";
+import { checkRelease, namesThisRepository, parseTag } from "../scripts/release-tag.mjs";
 
 function root(manifests: Record<string, object>): string {
   const dir = mkdtempSync(join(tmpdir(), "release-"));
@@ -27,7 +27,15 @@ describe("parseTag", () => {
 });
 
 describe("checkRelease", () => {
-  const manifest = { name: "@scope/connector", version: "1.2.3" };
+  const manifest = {
+    name: "@scope/connector",
+    version: "1.2.3",
+    repository: {
+      type: "git",
+      url: "git+https://github.com/themaestro-dev/blocks.git",
+      directory: "packages/connector",
+    },
+  };
 
   it("accepts a tag whose version is the package's", () => {
     expect(checkRelease("connector@1.2.3", root({ connector: manifest }))).toEqual({
@@ -51,5 +59,47 @@ describe("checkRelease", () => {
     expect(() => checkRelease("connector@1.2.3", root({ connector: { ...manifest, private: true } }))).toThrow(
       /private/,
     );
+  });
+  it("refuses a package with no repository, or another one", () => {
+    const without: Record<string, unknown> = { ...manifest };
+    delete without["repository"];
+    expect(() => checkRelease("connector@1.2.3", root({ connector: without }))).toThrow(/repository/);
+    const other = { ...manifest, repository: { type: "git", url: "git+https://github.com/someone/else.git" } };
+    expect(() => checkRelease("connector@1.2.3", root({ connector: other }))).toThrow(/repository/);
+  });
+  it.each(["@scope/a\nb", "@scope/a b", "@scope/a=b", "Upper", "@/a", "a/b", "", "@scope/a\r"])(
+    "refuses the name %j before anything is written to the output",
+    (name) => {
+      expect(() => checkRelease("connector@1.2.3", root({ connector: { ...manifest, name } }))).toThrow(/name/);
+    },
+  );
+  it("refuses a name that is not a string", () => {
+    expect(() => checkRelease("connector@1.2.3", root({ connector: { ...manifest, name: ["x"] } }))).toThrow(/name/);
+  });
+});
+
+describe("namesThisRepository", () => {
+  it.each([
+    "git+https://github.com/themaestro-dev/blocks.git",
+    "https://github.com/themaestro-dev/blocks",
+    "https://github.com/Themaestro-Dev/Blocks/",
+    "github:themaestro-dev/blocks",
+    "git@github.com:themaestro-dev/blocks.git",
+  ])("accepts %s", (url) => {
+    expect(namesThisRepository(url)).toBe(true);
+    expect(namesThisRepository({ type: "git", url })).toBe(true);
+  });
+  it.each([
+    "https://github.com/themaestro-dev/blocks-fork",
+    "https://github.com/other/blocks",
+    "https://example.test/themaestro-dev/blocks",
+    "https://github.com/themaestro-dev/blocks/extra",
+    "",
+  ])("refuses %s", (url) => {
+    expect(namesThisRepository(url)).toBe(false);
+  });
+  it("refuses nothing, and a url that is not a string", () => {
+    expect(namesThisRepository(undefined)).toBe(false);
+    expect(namesThisRepository({ url: 3 })).toBe(false);
   });
 });

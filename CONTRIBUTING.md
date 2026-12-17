@@ -20,7 +20,9 @@ the text from the file *and* from the commit that added it.
 4. Open a pull request. Its checks must pass, and a person merges it; there is no auto-merge.
 
 A new package is a directory `packages/<name>/` of its own (copy `packages/example/`), with a `name` in
-the registry's scope, a version, a `CHANGELOG.md` and an `ADOPT.md`. A dependency has to pass the licence
+the registry's scope, a version, a `CHANGELOG.md` and an `ADOPT.md`, and a `repository` field with this
+repository's `url` and the package's own `directory`, as `packages/example/package.json` has: without it
+`npm publish --provenance` refuses the package, and the release workflow refuses it first. A dependency has to pass the licence
 check; add a licence to `.licenses-allowed` only with a reason in the pull request.
 
 ## Release

@@ -48,16 +48,19 @@ export function scan(cwd, entries, range) {
     execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 1 << 28 });
 
   const files = git(["ls-files", "-z"]).split("\0").filter(Boolean);
-  for (const file of files) {
+  files.forEach((file, index) => {
+    // A path can hold an entry itself, so a hit never prints the path: it names the file by its number in
+    // `git ls-files`, and the line.
+    const place = `file number ${index + 1} of git ls-files`;
     for (const hit of findHits(file, entries)) {
-      problems.push(`path ${file}: matches entry ${hit.entry}`);
+      problems.push(`${place}: its path matches entry ${hit.entry}`);
     }
     const bytes = readFileSync(`${cwd}/${file}`);
-    if (bytes.includes(0)) continue; // binary
+    if (bytes.includes(0)) return; // binary
     for (const hit of findHits(bytes.toString("utf8"), entries)) {
-      problems.push(`${file}:${hit.line}: matches entry ${hit.entry}`);
+      problems.push(`${place}, line ${hit.line}: matches entry ${hit.entry}`);
     }
-  }
+  });
 
   if (range) {
     const log = git(["log", "--format=%H%x1f%an%x1f%ae%x1f%cn%x1f%ce%x1f%B%x1e", range]);

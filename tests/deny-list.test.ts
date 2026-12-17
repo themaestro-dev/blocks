@@ -48,14 +48,20 @@ describe("scan", () => {
 
   it("finds an entry in a file, and never reports the entry's text", () => {
     const problems = scan(repo({ "a.txt": "ok\nthis is Acme-Corp's\n" }), entries, undefined);
-    expect(problems).toEqual(["a.txt:2: matches entry 1"]);
+    expect(problems).toEqual(["file number 1 of git ls-files, line 2: matches entry 1"]);
     expect(problems.join("\n")).not.toMatch(/acme/i);
   });
 
-  it("finds an entry in a path", () => {
-    expect(scan(repo({ "acme.example.txt": "x\n" }), entries, undefined)).toEqual([
-      "path acme.example.txt: matches entry 2",
-    ]);
+  it("finds an entry in a path, and never prints the path", () => {
+    const problems = scan(repo({ "acme.example.txt": "x\n" }), entries, undefined);
+    expect(problems).toEqual(["file number 1 of git ls-files: its path matches entry 2"]);
+    expect(problems.join("\n")).not.toMatch(/acme/i);
+  });
+
+  it("never prints the path of a file whose path and content both match", () => {
+    const problems = scan(repo({ "acme-corp.txt": "acme-corp\n" }), entries, undefined);
+    expect(problems).toHaveLength(2);
+    expect(problems.join("\n")).not.toMatch(/acme/i);
   });
 
   it("finds an entry in a commit message and in an author, in a range", () => {

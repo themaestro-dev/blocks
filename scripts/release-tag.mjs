@@ -8,6 +8,21 @@ import { join } from "node:path";
 const SEMVER =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$/;
 const PACKAGE = /^[a-z0-9][a-z0-9-]*$/;
+// npm's own rule for a package name, optionally scoped; nothing else (a newline, a space, `=`) may reach GITHUB_OUTPUT.
+const NPM_NAME = /^(@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/;
+/** The repository a package must say it comes from: provenance names it, and npm refuses a mismatch. */
+export const REPOSITORY = "themaestro-dev/blocks";
+
+/**
+ * @param {unknown} repository the `repository` field of a package.json: a string or `{ type, url, directory }`
+ * @returns {boolean} whether it names this repository, however GitHub's URL is spelled
+ */
+export function namesThisRepository(repository) {
+  const url = typeof repository === "string" ? repository : (/** @type {{ url?: unknown }} */ (repository ?? {})).url;
+  if (typeof url !== "string") return false;
+  const match = /^(?:git\+)?(?:https:\/\/github\.com\/|git@github\.com:|github:)([^/\s]+\/[^/\s]+?)(?:\.git)?\/?$/i.exec(url);
+  return match?.[1]?.toLowerCase() === REPOSITORY;
+}
 
 /**
  * @param {string} tag
@@ -31,7 +46,7 @@ export function parseTag(tag) {
 export function checkRelease(tag, root) {
   const { pkg, version } = parseTag(tag);
   const dir = `packages/${pkg}`;
-  /** @type {{ name?: string, version?: string, private?: boolean }} */
+  /** @type {{ name?: string, version?: string, private?: boolean, repository?: unknown }} */
   let manifest;
   try {
     manifest = JSON.parse(readFileSync(join(root, dir, "package.json"), "utf8"));
@@ -44,7 +59,15 @@ export function checkRelease(tag, root) {
       `Tag "${tag}": the tag says ${version} but ${dir}/package.json says ${String(manifest.version)}.`,
     );
   }
-  if (!manifest.name) throw new Error(`${dir}/package.json has no name.`);
+  if (typeof manifest.name !== "string" || manifest.name.length > 214 || !NPM_NAME.test(manifest.name)) {
+    throw new Error(`${dir}/package.json has no name, or one that is not an npm package name.`);
+  }
+  if (!namesThisRepository(manifest.repository)) {
+    throw new Error(
+      `${dir}/package.json does not name ${REPOSITORY} as its repository (a "repository" with a "url" and the package's "directory"), ` +
+        "so its provenance would not match.",
+    );
+  }
   return { dir, name: manifest.name, version, distTag: version.includes("-") ? "next" : "latest" };
 }
 

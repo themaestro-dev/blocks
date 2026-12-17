@@ -50,17 +50,28 @@ repository, the check fails if the secret is missing.
 ## Release
 
 A release is a tag `<package>@<version>` pushed by a person, where `<package>` is the directory under
-`packages/` (for example `connector@1.2.0`). The tag must be on `main`. `release.yml` then runs on
-GitHub's own runner: it checks that the package exists, is not private and has exactly that version in
-its `package.json`, builds and tests that package, and publishes that version with
-`npm publish --provenance`. The provenance statement names this repository, the commit and the
-workflow. No other event publishes, and the workflow refuses a tag whose version differs from the
-package's.
+`packages/` (for example `connector@1.2.0`). `release.yml` then runs on GitHub's own runner:
+
+- it checks that the tag is on `main`, that the package exists, is not private, has exactly that version in
+  its `package.json` and names this repository in its `repository` field, and that its name is an npm
+  package name;
+- it builds and tests that package, and publishes that version with `npm publish --provenance`. The
+  provenance statement names this repository, the commit and the workflow.
+
+No other event publishes, and the workflow refuses a tag whose version differs from the package's.
+
+Who may publish is held by GitHub, not by the workflow file alone, because a tag runs the workflow as it is
+at the tagged commit:
+
+- **The publishing job runs in the environment `npm`.** It admits only a tag matching `*@*.*.*`, and waits
+  for its reviewer, the organisation owner, to approve each release. `NPM_TOKEN` is **that environment's
+  secret, never a repository secret**: a repository secret is readable by a workflow on any branch.
+- **A tag ruleset** restricts creating, updating and deleting any tag matching `*@*` to repository admins.
 
 The registry scope is `@themaestro`, named in each package's `name` and nowhere else in the code. **The
-scope and the secret `NPM_TOKEN` are the organisation owner's to create**: until both exist, a release
-fails at its publish step and nothing is published. `NPM_TOKEN` is held as a repository secret, by name
-only, and no workflow prints it.
+scope and the secret `NPM_TOKEN` of the environment `npm` are the organisation owner's to create**: until
+both exist, a release fails at its publish step and nothing is published. The secret is held by name only,
+and no workflow prints it.
 
 ## Licence
 

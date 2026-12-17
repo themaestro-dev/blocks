@@ -4,6 +4,11 @@
   "private": true,
   "description": "An empty example package that proves the layout of a block. It is never published.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/themaestro-dev/blocks.git",
+    "directory": "packages/example"
+  },
   "type": "module",
   "engines": { "node": ">=22" },
   "files": ["dist", "CHANGELOG.md", "ADOPT.md"],
