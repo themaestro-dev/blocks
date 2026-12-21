@@ -1,6 +1,6 @@
 {
   "name": "@themaestro/mcp-connector",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A connector for a person's own AI assistant: the address, its 401 and sign-in discovery, the admission, the host rule and the tool list. A product supplies its tools and what each person may reach.",
   "license": "MIT",
   "repository": {
@@ -10,7 +10,7 @@
   },
   "type": "module",
   "engines": { "node": ">=22" },
-  "files": ["dist", "CHANGELOG.md", "ADOPT.md"],
+  "files": ["dist", "catalogue.json", "CHANGELOG.md", "ADOPT.md"],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {

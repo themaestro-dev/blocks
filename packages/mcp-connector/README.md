@@ -134,10 +134,21 @@ a person, an agent or a workload; a `principal_kind` that contradicts it is a 40
 - **Hold a session.** It is stateless.
 - **Change the issuer.**
 
+## The catalogue of assistants
+
+`catalogue.json` (at the package's root, and shipped) lists the assistants a person can connect: for each, the
+name a person sees, that it is a public client, and its callbacks, each with the vendor's own page it was read
+from and the date. An entry holds no client id; a product's realm names it, `<product>-<key>`. An entry goes in
+only when the vendor's own page confirms a fixed callback and a client id supplied with no secret. `claude-ai`
+holds two callbacks: the second is the address Anthropic's support page says the first may move to.
+
+`realmCredentials(options)` builds a product's realm credentials for the assistants it turns on, and
+`admittedClients(options)` the client ids its address admits; `checkCatalogue` is the rules the package's own test
+holds the file to. See `ADOPT.md`, step 5.
+
 ## Not in this version
 
-The catalogue of assistants, with the credentials for a realm's seed and the clients an address admits built from
-it, and the *Connect your assistant* screen, are later versions and a later package.
+The *Connect your assistant* screen is a later package.
 
 ## What your own verifier must do
 

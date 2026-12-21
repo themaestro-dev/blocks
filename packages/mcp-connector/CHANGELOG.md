@@ -3,6 +3,18 @@
 All notable changes to this package are written here, newest first. Versions follow
 [Semantic Versioning](https://semver.org/).
 
+## 0.2.0
+
+- The catalogue of assistants, `catalogue.json` at the package's root (shipped in the package, so Terraform can read it
+  with `jsondecode(file(...))`): `claude-ai`, each callback with the vendor's page it was read from and the date.
+  An entry holds no client id: a product's realm names it, `<product>-<key>`.
+- `checkCatalogue`: the rules that refuse an entry without a vendor's page and date, a callback that is not `https`,
+  that is loopback, a custom scheme or a pattern, a client that is not public, or any secret.
+- `realmCredentials` and `admittedClients`: from a product's key, the connector's address and the keys of the assistants
+  turned on, the realm's credentials (public, Authorization Code only, the entry's callbacks, the address as the one
+  resource) and the client ids the address admits. An assistant the catalogue does not hold throws, naming it.
+  `loadCatalogue` reads the packaged file.
+
 ## 0.1.0
 
 The first version.
@@ -22,5 +34,5 @@ The first version.
   routes.
 - A tool must say `readOnlyHint` or `destructiveHint`, or creating the connector throws, naming the tool.
 - The Fastify adapter, `@themaestro/mcp-connector/fastify`, with `fastify` an optional peer dependency.
-- Not in this version: the catalogue of assistants and the builders of credentials and admitted clients; the
-  *Connect your assistant* screen.
+- Not in this version: the catalogue of assistants and the builders of credentials and admitted clients (they are in
+  0.2.0); the *Connect your assistant* screen.

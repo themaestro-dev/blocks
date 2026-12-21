@@ -1,0 +1,20 @@
+{
+  "assistants": {
+    "claude-ai": {
+      "name": "Claude, claude.ai connector",
+      "public": true,
+      "callbacks": [
+        {
+          "url": "https://claude.ai/api/mcp/auth_callback",
+          "source": "https://claude.com/docs/connectors/building/authentication",
+          "read": "2026-12-17"
+        },
+        {
+          "url": "https://claude.com/api/mcp/auth_callback",
+          "source": "https://support.anthropic.com/en/articles/11503834-building-custom-connectors-via-remote-mcp-servers",
+          "read": "2026-12-17"
+        }
+      ]
+    }
+  }
+}
