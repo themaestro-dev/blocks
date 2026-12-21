@@ -7,9 +7,10 @@ it: the address and its 401, the RFC 9728 sign-in discovery, the admission of a 
 admitted client, a person, the product's own check), the host rule, the protocol and the tool list. The product
 supplies only its tools, what each person may reach, its name and its issuer.
 
-It does not register a client, offer a tool you did not name, decide what a person may see, hold a session or
-change the issuer. In `0.1.0` it holds no catalogue of assistants and builds no realm credentials: you name the
-clients yourself.
+It does not register a client at the issuer, offer a tool you did not name, decide what a person may see, hold a
+session or change the issuer. From `0.2.0` it holds the catalogue of assistants (each with the vendor's page its
+callbacks were read from) and builds the realm's credentials and the clients an address admits; you name which
+assistants your product turns on.
 
 ## 2. What you need first
 
@@ -49,10 +50,31 @@ clients yourself.
    address, alone or beside another audience, and your verifier then answers 401. Without this step a connector token,
    held in an assistant vendor's cloud, is good on your whole API. Add a test of your own: a token for the address
    is refused on an ordinary route and admitted at the address.
-5. **Name the address and the assistants in the product's configuration, and register the clients at the issuer**
-   before anyone signs in: one public client per assistant, Authorization Code only, that assistant's fixed
-   `https` callbacks, bound to the address as its one resource, no secret. The client ids you name in `clients`
-   are those. Check the issuer's seed against the clients the address admits in a test of your own.
+5. **Name the assistants, and seed the realm from the package.** Your product's configuration holds its key (lower-case
+   words joined by hyphens: the prefix of every client id) and the keys of the assistants it turns on, never a
+   callback or a client id written out. The package builds both from them, for the address (`https`, whole, no
+   trailing slash, exactly as a token's `aud` names it):
+   ```ts
+   import { admittedClients, realmCredentials } from "@themaestro/mcp-connector";
+   const turnedOn = { product: "acme", address: "https://api.example.test/v1/mcp/connector", assistants: ["claude-ai"] };
+   admittedClients(turnedOn);   // ["acme-claude-ai"]: the connector's `clients`
+   realmCredentials(turnedOn);  // [{ id: "acme-claude-ai", name: "Claude, claude.ai connector for acme", grantTypes: ["authorization_code"],
+                                //    redirectUris: [...the catalogue's], isConfidential: false, resources: [the address] }]
+   ```
+   Each credential is a public client, Authorization Code only, with the entry's fixed `https` callbacks, bound to
+   the address as its one resource, and no secret. An assistant the catalogue does not hold throws, naming it, so a
+   typo stops the seed instead of seeding nothing. The client id is `<product>-<key>`; `name` ends the credential's
+   name with the product's key unless you give another (`name: "acme-noord"`).
+   - **Seed:** write `realmCredentials(...)` into the realm's seed (the issuer's own format) in a step of your own,
+     and write nothing of them by hand. Run it as a dry run first and compare it with what the issuer holds.
+   - **Infrastructure:** the file the package ships holds the keys and callbacks, not client ids. Where Terraform (or
+     another tool) needs the ids, it builds `<product>-<key>` from the keys your product names, or reads a file your
+     seed step writes from `admittedClients`. Pin the package's version in your lock file: a catalogue change reaches
+     your realm when you move the pin.
+   - **Check:** in a test of your own, compare the seed with `admittedClients` and with the connector's `clients`.
+   - **The catalogue itself** takes an entry only when the vendor's own page confirms a fixed callback and a client
+     id supplied with no secret (a third party's guide is not enough), and `checkCatalogue` refuses any other.
+     An assistant you need that it lacks is a change to this repository, not a callback of yours.
 6. **Route the address and its metadata on the product's own domain**, and make sure the edge neither challenges
    nor caches an assistant's calls: a challenge page is not a 401, and the connector then fails to connect. The
    metadata is at `/.well-known/oauth-protected-resource` followed by the address's path, on the address's own host.
