@@ -13,6 +13,7 @@ import {
   type AssistantsOptions,
   type Catalogue,
 } from "../src/index.js";
+import { clientsFrom, credentialsFrom } from "../src/assistants.js";
 
 const ADDRESS = "https://api.example.test/v1/sites/noord/connector";
 const options = (over: Partial<AssistantsOptions> = {}): AssistantsOptions => ({
@@ -136,15 +137,33 @@ describe("the two builders (AC-2)", () => {
     ];
     two.assistants["other-ai"] = other;
     const both = options({ assistants: ["other-ai", "claude-ai"] });
-    expect(admittedClients(both, asCatalogue(two))).toEqual(["acme-other-ai", "acme-claude-ai"]);
-    expect(realmCredentials(both, asCatalogue(two)).map((c) => c.redirectUris)).toEqual([
+    expect(clientsFrom(both, asCatalogue(two))).toEqual(["acme-other-ai", "acme-claude-ai"]);
+    expect(credentialsFrom(both, asCatalogue(two)).map((c) => c.redirectUris)).toEqual([
       ["https://other.example.test/callback"],
       ["https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback"],
     ]);
   });
 
-  it("make each client's id its own: two products' clients do not meet", () => {
-    expect(admittedClients(options({ product: "other" }))).toEqual(["other-claude-ai"]);
+  it("give two products' clients different ids, and refuse what would make two the same", () => {
+    // `<product>-<key>` alone is not unique: product `acme` with `claude-ai` equals product `acme-claude` with `ai`.
+    // The rule that closes it: a product's key has single hyphens only, and no catalogue key is the end of another's.
+    const ids = ["acme", "acme-claude", "claude"].flatMap((product) => admittedClients(options({ product })));
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const product of ["acme-", "acme--x", "-acme", "Acme"])
+      expect(() => admittedClients(options({ product })), product).toThrow(/product's key/);
+    const c = catalogue();
+    c.assistants["ai"] = JSON.parse(JSON.stringify(claude(c))) as Entry;
+    expect(checkCatalogue(c).join("\n")).toMatch(/share an id/);
+    expect(() => clientsFrom(options({ assistants: ["ai"] }), asCatalogue(c))).toThrow(/share an id/);
+    const doubled = catalogue();
+    doubled.assistants["claude--ai"] = claude(doubled);
+    expect(checkCatalogue(doubled).length).toBeGreaterThan(0);
+  });
+
+  it("refuse an assistant that is not a string, even one that reads as a key", () => {
+    const sly = { toString: () => "claude-ai" } as unknown as string;
+    expect(() => admittedClients(options({ assistants: [sly] }))).toThrow(/not a key/);
+    expect(() => realmCredentials(options({ assistants: [7 as unknown as string] }))).toThrow(/not a key/);
   });
 
   it("throw, naming it, on a key the catalogue does not hold", () => {
@@ -164,6 +183,6 @@ describe("the two builders (AC-2)", () => {
   it("throw on a catalogue that breaks the rules, rather than build from it", () => {
     const c = catalogue();
     claude(c).public = false;
-    expect(() => realmCredentials(options(), asCatalogue(c))).toThrow(/not a public client/);
+    expect(() => credentialsFrom(options(), asCatalogue(c))).toThrow(/not a public client/);
   });
 });

@@ -67,10 +67,10 @@ assistants your product turns on.
    name with the product's key unless you give another (`name: "acme-noord"`).
    - **Seed:** write `realmCredentials(...)` into the realm's seed (the issuer's own format) in a step of your own,
      and write nothing of them by hand. Run it as a dry run first and compare it with what the issuer holds.
-   - **Infrastructure:** where Terraform (or another tool) needs the ids, give it the file the package ships,
-     `node_modules/@themaestro/mcp-connector/catalogue.json` (`jsondecode(file(...)).assistants`), or the output of
-     `admittedClients`. Pin the package's version in your lock file: a catalogue change reaches your realm when you
-     move the pin.
+   - **Infrastructure:** the file the package ships holds the keys and callbacks, not client ids. Where Terraform (or
+     another tool) needs the ids, it builds `<product>-<key>` from the keys your product names, or reads a file your
+     seed step writes from `admittedClients`. Pin the package's version in your lock file: a catalogue change reaches
+     your realm when you move the pin.
    - **Check:** in a test of your own, compare the seed with `admittedClients` and with the connector's `clients`.
    - **The catalogue itself** takes an entry only when the vendor's own page confirms a fixed callback and a client
      id supplied with no secret (a third party's guide is not enough), and `checkCatalogue` refuses any other.

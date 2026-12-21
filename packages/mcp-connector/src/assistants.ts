@@ -51,7 +51,8 @@ export interface AssistantsOptions {
   assistants: readonly string[];
 }
 
-const KEY = /^[a-z][a-z0-9-]*$/;
+/** Lower-case words joined by single hyphens: no leading, trailing or doubled hyphen, so `<product>-<key>` splits only where a hyphen is. */
+const KEY = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const LOOPBACK = /^(localhost|127(\.\d{1,3}){3}|0\.0\.0\.0|\[?::1?\]?|.*\.localhost)$/i;
 
 /** The packaged catalogue, as parsed from `catalogue.json`. */
@@ -72,7 +73,10 @@ export function checkCatalogue(catalogue: unknown): string[] {
   const problems: string[] = [];
   for (const [key, entry] of Object.entries(entries)) {
     const at = `assistant ${key}`;
-    if (!KEY.test(key)) problems.push(`${at}: the key is not lower-case words joined by hyphens`);
+    if (!KEY.test(key)) problems.push(`${at}: the key is not lower-case words joined by single hyphens`);
+    for (const other of Object.keys(entries))
+      if (other !== key && other.endsWith(`-${key}`))
+        problems.push(`${at}: it is the end of ${other}'s key, so a product's \`${other}\` client and another product's \`${key}\` client could share an id`);
     if (entry === null || typeof entry !== "object" || Array.isArray(entry)) {
       problems.push(`${at}: it is not an entry`);
       continue;
@@ -143,7 +147,8 @@ function checkAddress(url: unknown): string[] {
   return problems;
 }
 
-function resolve(options: AssistantsOptions, catalogue: Catalogue) {
+/** @internal The builders over a given catalogue, for the package's own tests; the published functions read the packaged one. */
+export function resolveAssistants(options: AssistantsOptions, catalogue: Catalogue) {
   const problems = checkCatalogue(catalogue);
   if (typeof options.product !== "string" || !KEY.test(options.product))
     problems.push("the product's key is not lower-case words joined by hyphens");
@@ -153,6 +158,8 @@ function resolve(options: AssistantsOptions, catalogue: Catalogue) {
   if (typeof options.address === "string" && options.address.endsWith("/"))
     problems.push("the address: it ends with a slash, which a token's `aud` would not");
   if (!Array.isArray(options.assistants)) problems.push("`assistants` is not a list of keys");
+  else if (options.assistants.some((key) => typeof key !== "string"))
+    problems.push("`assistants` holds something that is not a key (a string)");
   else if (new Set(options.assistants).size !== options.assistants.length) problems.push("`assistants` names an assistant twice");
   if (problems.length) throw new Error(problems.join("\n"));
   const missing = options.assistants.filter((key) => !Object.hasOwn(catalogue.assistants, key));
@@ -171,8 +178,13 @@ function resolve(options: AssistantsOptions, catalogue: Catalogue) {
  * Throws, naming it, on an assistant the catalogue does not hold, and on a catalogue, product or address that breaks
  * the rules of {@link checkCatalogue}.
  */
-export function realmCredentials(options: AssistantsOptions, catalogue: Catalogue = loadCatalogue()): RealmCredential[] {
-  return resolve(options, catalogue).map(({ key, assistant }) => ({
+export function realmCredentials(options: AssistantsOptions): RealmCredential[] {
+  return credentialsFrom(options, loadCatalogue());
+}
+
+/** @internal */
+export function credentialsFrom(options: AssistantsOptions, catalogue: Catalogue): RealmCredential[] {
+  return resolveAssistants(options, catalogue).map(({ key, assistant }) => ({
     id: `${options.product}-${key}`,
     name: `${assistant.name} for ${options.name ?? options.product}`,
     grantTypes: ["authorization_code"],
@@ -186,6 +198,11 @@ export function realmCredentials(options: AssistantsOptions, catalogue: Catalogu
  * The client ids the address admits (a connector's `clients`), in the list's order: `<product>-<key>` for each
  * assistant turned on. Throws as {@link realmCredentials} does.
  */
-export function admittedClients(options: AssistantsOptions, catalogue: Catalogue = loadCatalogue()): string[] {
-  return resolve(options, catalogue).map(({ key }) => `${options.product}-${key}`);
+export function admittedClients(options: AssistantsOptions): string[] {
+  return clientsFrom(options, loadCatalogue());
+}
+
+/** @internal */
+export function clientsFrom(options: AssistantsOptions, catalogue: Catalogue): string[] {
+  return resolveAssistants(options, catalogue).map(({ key }) => `${options.product}-${key}`);
 }

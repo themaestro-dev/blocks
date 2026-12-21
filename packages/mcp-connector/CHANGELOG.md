@@ -13,7 +13,9 @@ All notable changes to this package are written here, newest first. Versions fol
 - `realmCredentials` and `admittedClients`: from a product's key, the connector's address and the keys of the assistants
   turned on, the realm's credentials (public, Authorization Code only, the entry's callbacks, the address as the one
   resource) and the client ids the address admits. An assistant the catalogue does not hold throws, naming it.
-  `loadCatalogue` reads the packaged file.
+  `loadCatalogue` reads the packaged file. The two functions read the packaged catalogue only. A product's key and a
+  catalogue key are words joined by single hyphens, and no catalogue key is the end of another's, so two products'
+  client ids `<product>-<key>` cannot be the same.
 
 ## 0.1.0
 
