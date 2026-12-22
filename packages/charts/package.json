@@ -1,0 +1,42 @@
+{
+  "name": "@themaestro/charts",
+  "version": "0.1.0",
+  "description": "React components that draw a resolved dashboard with Apache ECharts, in the product's own colours, light and dark: every figure also as a table, numbers and dates in the reader's locale, every text kept as text.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/themaestro-dev/blocks.git",
+    "directory": "packages/charts"
+  },
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "files": ["dist", "styles.css", "CHANGELOG.md", "ADOPT.md"],
+  "sideEffects": ["*.css"],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./styles.css": "./styles.css"
+  },
+  "scripts": {
+    "prebuild": "npm run build --workspace @themaestro/dashboards",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@themaestro/dashboards": "0.1.0",
+    "echarts": "6.1.0"
+  },
+  "peerDependencies": {
+    "react": ">=19",
+    "react-dom": ">=19"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "jsdom": "31.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}
