@@ -20,3 +20,10 @@ The first version.
   control character, a repeated id, a query the catalogue does not hold, parameters the query's own schema refuses
   (checked with Ajv), a column the query does not give or of the wrong type for the kind, a kind the query does not
   allow, a layout outside the 12-column grid or over another panel, more than 24 panels and a definition over 64 KB.
+- `resolveDashboard(definition, catalogue, context)`: runs each panel's query once with the reader's own context and
+  the panel's parameters, concurrently, and gives each panel in the definition's order with its columns and rows, or
+  with its own error. The rows are checked against the columns the query declared (a time is an ISO 8601 string, a
+  number a finite number, a category a string, a boolean a boolean; no key the query did not declare; at most 5,000
+  rows), and a query that throws gives its message as that panel's error and stops no other panel. A definition
+  `validateDashboard` refuses runs no query and throws `InvalidDashboard`, naming the faults.
+- `Query<Context>`: a product's query, `QueryDescriptor` with `run(context, params)`, generic over the product's context.
