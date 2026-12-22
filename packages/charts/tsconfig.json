@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "paths": {
+      "@themaestro/dashboards": ["../dashboards/src/index.ts"],
+      "@themaestro/dashboards/definition": ["../dashboards/src/definition.ts"]
+    }
+  },
+  "include": ["src", "test"]
+}

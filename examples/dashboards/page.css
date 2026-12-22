@@ -1,0 +1,37 @@
+/* The example's own look. The product's colours are custom properties written with light-dark(), as a product's are. */
+:root {
+  color-scheme: light dark;
+  --acme-ink: light-dark(#2b2118, #f1e8dc);
+  --acme-soft: light-dark(#7a6a58, #bfae98);
+  --acme-line: light-dark(#e3d6c4, #4a3a2c);
+  --acme-card: light-dark(#fffaf0, #2a2018);
+  --acme-page: light-dark(#f4ecdf, #1a130d);
+  --acme-blue: light-dark(#1a5fb4, #78aeed);
+  --acme-orange: light-dark(#c64600, #ff9a5c);
+  --acme-green: light-dark(#26a269, #57e389);
+  --acme-violet: light-dark(#813d9c, #dc8add);
+  --acme-rose: light-dark(#c01c28, #ff7b63);
+  --acme-teal: light-dark(#0e7c86, #4fd3c4);
+  --acme-good: light-dark(#1b7f3a, #8ff0a4);
+  --acme-bad: light-dark(#a51d2d, #ff938a);
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+body {
+  margin: 0;
+  background: var(--acme-page);
+  color: var(--acme-ink);
+  font: 15px/1.45 system-ui, sans-serif;
+}
+main { max-width: 80rem; margin: 0 auto; padding: 1.5rem; }
+.scheme { display: flex; justify-content: flex-end; gap: 0.25rem; margin-bottom: 0.5rem; }
+.scheme button {
+  font: inherit; color: var(--acme-soft); background: transparent;
+  border: 1px solid var(--acme-line); border-radius: 0.25rem; padding: 0.125rem 0.625rem; cursor: pointer;
+}
+.scheme button[aria-pressed="true"] { color: var(--acme-ink); border-color: var(--acme-ink); }
+.definition {
+  display: block; margin-top: 0.25rem; color: var(--acme-soft);
+  font-size: 0.75rem; overflow-wrap: anywhere;
+}

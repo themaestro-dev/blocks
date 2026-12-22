@@ -1,0 +1,102 @@
+import type { Dashboard, Panel } from "@themaestro/dashboards/definition";
+
+const panel = (p: Panel): Panel => p;
+
+/** The example dashboard: one panel of each of the eight kinds, and three more of the commonest, on the 12-column grid. */
+export const example: Dashboard = {
+  schema: "dashboard/1",
+  id: "acme-year",
+  title: "Acme's year",
+  description: "Sales, costs and cash of an invented company, and where its next year is expected to land.",
+  panels: [
+    panel({
+      id: "revenue",
+      title: "Revenue",
+      kind: "tile",
+      query: { name: "kpi.revenue" },
+      encode: { value: "revenue", delta: "change", spark_x: "month", spark_y: "revenue" },
+      layout: { x: 0, y: 0, w: 3, h: 3 },
+    }),
+    panel({
+      id: "customers",
+      title: "Customers",
+      kind: "tile",
+      query: { name: "kpi.customers" },
+      encode: { value: "customers", delta: "gained", spark_x: "month", spark_y: "customers" },
+      layout: { x: 3, y: 0, w: 3, h: 3 },
+    }),
+    panel({
+      id: "margin",
+      title: "Margin",
+      kind: "tile",
+      query: { name: "kpi.margin" },
+      encode: { value: "margin", delta: "change", spark_x: "month", spark_y: "margin" },
+      layout: { x: 6, y: 0, w: 3, h: 3 },
+    }),
+    panel({
+      id: "cash",
+      title: "Cash",
+      kind: "tile",
+      query: { name: "kpi.cash" },
+      encode: { value: "cash" },
+      layout: { x: 9, y: 0, w: 3, h: 3 },
+    }),
+    panel({
+      id: "in-out",
+      title: "Revenue and costs by month",
+      note: "With the mean of the last three months' revenue.",
+      kind: "line",
+      query: { name: "sales.by_month", params: { last: 12 } },
+      encode: { x: "month", y: ["revenue", "costs", "revenue_rolling_3"] },
+      layout: { x: 0, y: 3, w: 8, h: 4 },
+    }),
+    panel({
+      id: "teams",
+      title: "Spend against budget",
+      kind: "bar_reference",
+      query: { name: "budget.by_team" },
+      encode: { x: "team", y: "spend", reference: "budget" },
+      layout: { x: 8, y: 3, w: 4, h: 4 },
+    }),
+    panel({
+      id: "margin-by-month",
+      title: "Margin by month",
+      kind: "bar",
+      query: { name: "sales.by_month", params: { last: 6 } },
+      encode: { x: "month", y: ["margin"] },
+      layout: { x: 0, y: 7, w: 4, h: 4 },
+    }),
+    panel({
+      id: "costs",
+      title: "What costs went on",
+      kind: "stacked_bar",
+      query: { name: "costs.by_category", params: { last: 12 } },
+      encode: { x: "month", y: ["payroll", "rent", "software", "other"], total: "total" },
+      layout: { x: 4, y: 7, w: 8, h: 4 },
+    }),
+    panel({
+      id: "bridge",
+      title: "From opening to closing cash",
+      kind: "waterfall",
+      query: { name: "cash.bridge" },
+      encode: { x: "step", y: "amount", subtotal: "balance" },
+      layout: { x: 0, y: 11, w: 6, h: 4 },
+    }),
+    panel({
+      id: "flows",
+      title: "Where cash comes from and goes",
+      kind: "sankey",
+      query: { name: "cash.flows" },
+      encode: { source: "from", target: "to", value: "amount" },
+      layout: { x: 6, y: 11, w: 6, h: 4 },
+    }),
+    panel({
+      id: "forecast",
+      title: "Revenue forecast and its range",
+      kind: "band",
+      query: { name: "forecast.revenue" },
+      encode: { x: "month", y: ["expected"], low: "low", high: "high" },
+      layout: { x: 0, y: 15, w: 12, h: 4 },
+    }),
+  ],
+};

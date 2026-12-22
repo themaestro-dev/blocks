@@ -1,0 +1,25 @@
+{
+  "name": "example-dashboards",
+  "version": "0.0.0",
+  "private": true,
+  "description": "An example dashboard with invented figures, drawn with every kind of @themaestro/charts from a catalogue of @themaestro/dashboards. Never published.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "page": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@themaestro/charts": "0.1.0",
+    "@themaestro/dashboards": "0.1.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2"
+  }
+}

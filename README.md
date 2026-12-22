@@ -15,6 +15,9 @@ a check refuses one (see [CONTRIBUTING.md](CONTRIBUTING.md)). Examples use inven
 
 ```
 packages/<package>/       one block: package.json, src/, test/, CHANGELOG.md, ADOPT.md
+packages/dashboards/      a dashboard as a stored definition, its validation, resolving, and the tools to compose one
+packages/charts/          React components that draw a resolved dashboard with ECharts, in a product's own colours
+examples/dashboards/      a static page that draws an invented dashboard with every kind; private, `npm run example`
 packages/example/         an empty block that proves the layout; private, never published
 scripts/                  the deny-list check and the release tag check
 tests/                    tests of those scripts and of the workflow files
@@ -26,6 +29,7 @@ It is an npm workspace: TypeScript, ESM, Node 22 and later.
 ```
 npm ci
 npm run typecheck && npm test && npm run lint
+npm run example        # builds the example page into its dist/
 ```
 
 ## Checks

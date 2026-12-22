@@ -8,7 +8,8 @@
     "node": ">=22"
   },
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "examples/*"
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
@@ -17,7 +18,8 @@
     "lint": "eslint .",
     "licenses": "license-checker-rseidelsohn --excludePrivatePackages --onlyAllow \"$(cat .licenses-allowed)\" --summary",
     "audit": "npm audit --audit-level=high",
-    "deny-list": "node scripts/check-deny-list.mjs"
+    "deny-list": "node scripts/check-deny-list.mjs",
+    "example": "npm run build && npm run page --workspace example-dashboards"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
