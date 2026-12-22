@@ -1,6 +1,6 @@
 import { defineCatalogue, type Dashboard, type Query } from "../src/index.js";
 
-/** The example of ADR-0091 §2, over a fictional product's ledger. */
+/** The example definition of the package, over a fictional product's ledger. */
 export const example: Dashboard = {
   schema: "dashboard/1",
   id: "cash-flow",

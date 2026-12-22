@@ -147,7 +147,7 @@ const several = (min: number, max: number, draws: string): RoleRule => ({
 
 const AXIS: readonly ColumnType[] = ["time", "category"];
 
-/** The kinds of version 1, and the columns each needs (the table of ADR-0091 §2.3), as data. */
+/** The kinds of version 1, and the columns each needs, as data. */
 export const KIND_RULES: Readonly<Record<PanelKind, KindRule>> = {
   line: {
     draws: "lines over time or categories",
