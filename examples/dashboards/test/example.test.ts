@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { PANEL_KINDS, validateDashboard } from "@themaestro/dashboards";
 import { describe, expect, it } from "vitest";
+import { tokens } from "../src/app.js";
 import { catalogue } from "../src/catalogue.js";
 import { example } from "../src/dashboard.js";
 import { render } from "../src/render.js";
@@ -37,5 +40,31 @@ describe("the example dashboard", () => {
     const text = JSON.stringify({ example, queries: catalogue.queries.map((q) => ({ name: q.name, title: q.title, description: q.description, columns: q.columns })) });
     expect(text).toMatch(/acme/i);
     expect(text).not.toMatch(/https?:\/\/|@[\w-]+\.\w/);
+  });
+});
+
+describe("the example's palette", () => {
+  const read = (...parts: string[]) => readFileSync(join(import.meta.dirname, ...parts), "utf8");
+  const value = (css: string, property: string) => new RegExp(`${property}:\\s*([^;]+);`).exec(css)?.[1]?.trim();
+
+  it("differs, in light and in dark, from the package's own defaults for every role, so a panel in the package's colours would be seen", () => {
+    const page = read("..", "page.css");
+    const defaults = read("..", "..", "..", "packages", "charts", "styles.css");
+    const named: [string, string][] = [
+      ...tokens.series.map((token, i): [string, string] => [token, `--mc-series-${i + 1}`]),
+      ...(["text", "muted", "grid", "surface", "positive", "negative", "reference", "band"] as const).map((role): [string, string] => [tokens[role], `--mc-${role}`]),
+    ];
+    expect(named.length).toBeGreaterThan(8);
+    for (const [token, fallback] of named) {
+      const own = value(page, token);
+      const theirs = value(defaults, fallback);
+      expect(own, token).toBeDefined();
+      expect(theirs, fallback).toBeDefined();
+      const [ownLight, ownDark] = /light-dark\(([^,]+),\s*([^)]+)\)/.exec(own!)!.slice(1);
+      const [theirLight, theirDark] = /light-dark\(([^,]+),\s*([^)]+)\)/.exec(theirs!)!.slice(1);
+      // `reference` and `band` repeat the ink and the first series colour; each is still the product's own value.
+      expect(ownLight, `${token} light`).not.toBe(theirLight);
+      expect(ownDark, `${token} dark`).not.toBe(theirDark);
+    }
   });
 });

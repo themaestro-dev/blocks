@@ -1,3 +1,4 @@
+import { isFigure } from "../format.js";
 import type { Built } from "../types.js";
 import { asList, axes, axisTooltip, columnOf, frame, tableOf, type BuildInput } from "./common.js";
 
@@ -21,9 +22,13 @@ export function buildBand({ panel, columns, rows, locale, colors, labels }: Buil
   const highColumn = columnOf(columns, highKey);
   const lows = rows.map((row) => row[lowKey] as number);
   const highs = rows.map((row) => row[highKey] as number);
+  // A row without a low or a high leaves a hole in the band that cannot be drawn honestly: the band is left out, the
+  // lines are drawn, and the panel says so.
+  const bounded = rows.length > 0 && [...lows, ...highs].every(isFigure);
 
   return {
     table: tableOf(columns, [xKey, ...yKeys, lowKey, highKey], rows, locale),
+    ...(bounded || rows.length === 0 ? {} : { notice: labels.missing }),
     option: {
       ...frame(colors),
       dataset: { dimensions: [xKey, ...yKeys, lowKey, highKey], source: rows },
@@ -37,7 +42,7 @@ export function buildBand({ panel, columns, rows, locale, colors, labels }: Buil
           encode: { x: xKey, y: column.key },
           showSymbol: rows.length <= 40,
         })),
-        ...(rows.length === 0
+        ...(!bounded
           ? []
           : [
               {

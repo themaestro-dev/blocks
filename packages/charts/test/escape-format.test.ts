@@ -50,6 +50,12 @@ describe("formats", () => {
     expect(formatCell({ key: "c", title: "C", type: "category" }, undefined, "en-US")).toBe("");
   });
 
+  it("shows a missing figure as nothing, never as NaN or 0", () => {
+    const money = { key: "n", title: "N", type: "number" as const, unit: "EUR" };
+    for (const missing of [undefined, null, Number.NaN, Number.POSITIVE_INFINITY, "12"]) expect(formatCell(money, missing, "en-US")).toBe("");
+    expect(formatCell(money, 0, "en-US")).not.toBe("");
+  });
+
   it("refuses to guess a locale", () => {
     expect(() => assertLocale(undefined)).toThrow(/needs a `locale`/);
     expect(() => assertLocale("")).toThrow(/needs a `locale`/);

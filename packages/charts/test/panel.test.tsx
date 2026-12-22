@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -196,6 +198,39 @@ describe("ChartTheme", () => {
     );
     expect(view.container.querySelectorAll("span[hidden]")).toHaveLength(0);
     await view.unmount();
+  });
+
+  it("sets each --mc-* property it is given a token for to that token, so the panel's HTML takes the product's colours", async () => {
+    const view = await mount(
+      <ChartTheme tokens={{ ...tokens, series: ["--s1", "var(--s2, red)"], surface: "--card" }}>
+        <ChartPanel {...props("line")} />
+      </ChartTheme>,
+    );
+    const theme = view.container.querySelector<HTMLElement>(".mc-theme")!;
+    const set = (name: string) => theme.style.getPropertyValue(name);
+    expect(set("--mc-text")).toBe("var(--ink)");
+    expect(set("--mc-grid")).toBe("var(--rule)");
+    expect(set("--mc-surface")).toBe("var(--card)");
+    expect(set("--mc-series-1")).toBe("var(--s1)");
+    expect(set("--mc-series-2")).toBe("var(--s2, red)");
+    expect(set("--mc-muted")).toBe(""); // unnamed: the package's own default stays
+    expect(set("--mc-series-3")).toBe("");
+    // The card, its title, its border and its button read those properties, and nothing else.
+    const css = readFileSync(join(import.meta.dirname, "..", "styles.css"), "utf8");
+    expect(css).toMatch(/\.mc-panel\s*\{[^}]*background:\s*var\(--mc-surface\)[^}]*color:\s*var\(--mc-text\)[^}]*border:\s*1px solid var\(--mc-grid\)/);
+    expect(css).toMatch(/\.mc-table-button\s*\{[^}]*color:\s*var\(--mc-muted\)/);
+    await view.unmount();
+  });
+
+  it("leaves a role whose token is its own --mc-* property alone, which would be a cycle", () => {
+    const html = renderToString(
+      <ChartTheme tokens={{ text: "--mc-text", grid: "var(--mc-grid)", muted: "--ink" }}>
+        <span />
+      </ChartTheme>,
+    );
+    expect(html).toContain("--mc-muted:var(--ink)");
+    expect(html).not.toContain("--mc-text:");
+    expect(html).not.toContain("--mc-grid:");
   });
 
   it("works without a <ChartTheme> above, with the --mc-* properties", async () => {

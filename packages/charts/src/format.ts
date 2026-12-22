@@ -89,13 +89,17 @@ export function formatTime(text: string, locale: string): string {
   }
 }
 
-/** One cell of a row as the chart and the table show it, whatever the column's type. */
+/** Whether a value is a figure the chart can draw: a finite number. Anything else is missing. */
+export const isFigure = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+
+/** One cell of a row as the chart and the table show it, whatever the column's type; a missing figure is shown as nothing. */
 export function formatCell(column: Column | undefined, value: unknown, locale: string, sign = false): string {
   if (value === undefined || value === null) return "";
   if (column === undefined) return String(value);
   switch (column.type) {
     case "number":
-      return typeof value === "number" ? formatNumber(value, column.unit, locale, sign) : String(value);
+      // A figure that is not a finite number is missing: it is shown as nothing, never as NaN or as a 0.
+      return typeof value === "number" && Number.isFinite(value) ? formatNumber(value, column.unit, locale, sign) : "";
     case "time":
       return typeof value === "string" ? formatTime(value, locale) : String(value);
     case "boolean":

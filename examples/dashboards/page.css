@@ -1,19 +1,19 @@
 /* The example's own look. The product's colours are custom properties written with light-dark(), as a product's are. */
 :root {
   color-scheme: light dark;
-  --acme-ink: light-dark(#17202a, #e8eef4);
-  --acme-soft: light-dark(#5d6b78, #9fb0c0);
-  --acme-line: light-dark(#d9e0e6, #2c3946);
-  --acme-card: light-dark(#ffffff, #18222d);
-  --acme-page: light-dark(#f3f6f9, #0f1620);
-  --acme-blue: light-dark(#1f6fd1, #6aa8ff);
-  --acme-orange: light-dark(#d9772b, #f2a15f);
-  --acme-green: light-dark(#2a9a63, #55c88f);
-  --acme-violet: light-dark(#7d56c9, #ab8cf0);
-  --acme-rose: light-dark(#c9405b, #f27a93);
-  --acme-teal: light-dark(#1f95a8, #55c5d6);
-  --acme-good: light-dark(#17844a, #4cc38a);
-  --acme-bad: light-dark(#be3a2c, #f0776a);
+  --acme-ink: light-dark(#2b2118, #f1e8dc);
+  --acme-soft: light-dark(#7a6a58, #bfae98);
+  --acme-line: light-dark(#e3d6c4, #4a3a2c);
+  --acme-card: light-dark(#fffaf0, #2a2018);
+  --acme-page: light-dark(#f4ecdf, #1a130d);
+  --acme-blue: light-dark(#1a5fb4, #78aeed);
+  --acme-orange: light-dark(#c64600, #ff9a5c);
+  --acme-green: light-dark(#26a269, #57e389);
+  --acme-violet: light-dark(#813d9c, #dc8add);
+  --acme-rose: light-dark(#c01c28, #ff7b63);
+  --acme-teal: light-dark(#0e7c86, #4fd3c4);
+  --acme-good: light-dark(#1b7f3a, #8ff0a4);
+  --acme-bad: light-dark(#a51d2d, #ff938a);
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }

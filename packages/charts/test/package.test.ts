@@ -28,6 +28,11 @@ describe("the package", () => {
     expect(manifest.files).toEqual(expect.arrayContaining(["dist", "CHANGELOG.md", "ADOPT.md", "styles.css"]));
   });
 
+  it("declares the files that register ECharts as having side effects, so a bundler keeps them", () => {
+    expect(manifest.sideEffects).toEqual(expect.arrayContaining(["*.css", "./dist/echarts.js"]));
+    expect(text(join(dir, "src", "echarts.ts"))).toMatch(/^use\(\[/m);
+  });
+
   it("pins echarts exactly, takes react and react-dom 19 or later as peers, and the dashboards package at its own version", () => {
     expect(manifest.dependencies.echarts).toMatch(/^\d+\.\d+\.\d+$/);
     expect(manifest.peerDependencies).toEqual({ react: ">=19", "react-dom": ">=19" });

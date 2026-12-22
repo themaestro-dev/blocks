@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState } from "react";
 import { Chart } from "./chart.js";
-import { formatCell, formatNumber } from "./format.js";
+import { formatCell, formatNumber, isFigure } from "./format.js";
 import { asList, columnOf, tableOf } from "./kinds/common.js";
 import { DataTable, Heading } from "./parts.js";
 import type { ChartPanelProps } from "./panel.js";
@@ -10,7 +10,7 @@ import { useTheme, type ThemeColors } from "./theme.js";
 import { DEFAULT_LABELS, type ChartOption, type Labels } from "./types.js";
 
 /** A sparkline: one line over its points, with no axes, no legend and no tooltip. */
-export function sparkOption(xs: readonly unknown[], ys: readonly number[], colors: ThemeColors): ChartOption {
+export function sparkOption(xs: readonly unknown[], ys: readonly unknown[], colors: ThemeColors): ChartOption {
   return {
     animation: false,
     backgroundColor: "transparent",
@@ -18,7 +18,8 @@ export function sparkOption(xs: readonly unknown[], ys: readonly number[], color
     grid: { top: 3, bottom: 3, left: 3, right: 3 },
     xAxis: { type: "category", show: false, data: xs },
     yAxis: { type: "value", show: false, scale: true },
-    series: [{ type: "line", data: ys, showSymbol: false, lineStyle: { width: 2 } }],
+    // A point with no figure is a gap in the line, never a 0.
+    series: [{ type: "line", data: ys.map((y) => (isFigure(y) ? y : null)), showSymbol: false, lineStyle: { width: 2 } }],
   };
 }
 
@@ -44,7 +45,7 @@ export function Tile({ panel, columns, rows, locale, headingLevel = 3, labels: g
     return {
       option: sparkOption(
         rows.map((row) => row[sparkX]),
-        rows.map((row) => row[sparkY] as number),
+        rows.map((row) => row[sparkY]),
         theme.colors,
       ),
       table: tableOf(columns, [sparkX, sparkY], rows, locale),
@@ -53,7 +54,8 @@ export function Tile({ panel, columns, rows, locale, headingLevel = 3, labels: g
 
   const valueColumn = columnOf(columns, valueKey);
   const deltaColumn = deltaKey === undefined ? undefined : columnOf(columns, deltaKey);
-  const delta = deltaKey === undefined || last === undefined ? undefined : (last[deltaKey] as number);
+  // A change that is missing (null, or not a number) is not shown: never as 0%, never in a colour.
+  const delta = deltaKey === undefined || last === undefined || !isFigure(last[deltaKey]) ? undefined : last[deltaKey];
   const deltaColor = delta === undefined || delta === 0 ? undefined : delta > 0 ? theme.vars.positive : theme.vars.negative;
 
   return (
@@ -73,7 +75,7 @@ export function Tile({ panel, columns, rows, locale, headingLevel = 3, labels: g
         <p className="mc-notice">{labels.noRows}</p>
       ) : (
         <p className="mc-tile-figure">
-          <span className="mc-tile-value">{formatCell(valueColumn, last[valueKey], locale)}</span>
+          <span className="mc-tile-value">{isFigure(last[valueKey]) ? formatCell(valueColumn, last[valueKey], locale) : "\u2013"}</span>
           {delta !== undefined && deltaColumn ? (
             <span
               className="mc-tile-delta"

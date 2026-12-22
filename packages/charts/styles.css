@@ -2,8 +2,12 @@
  * @themaestro/charts: layout, and the defaults of the --mc-* custom properties. Nothing else.
  *
  * A product that names its own custom properties in <ChartTheme tokens> needs none of the colours below; a role it
- * leaves unnamed takes its --mc-* property from here. The defaults are written with light-dark(), so the product sets
- * `color-scheme` (on :root, as it does for its own colours). The rules are `:where()`, so any rule of the product wins.
+ * leaves unnamed takes its --mc-* property from here, and <ChartTheme> sets each --mc-* property it is given a token
+ * for to that token on its own element, so the HTML below follows the product's colours as the canvas does. The
+ * defaults are written with light-dark(), so the product sets `color-scheme` (on :root, as it does for its own
+ * colours). Only the defaults are `:where(:root)`, so any rule of the product's wins over them. The class rules are
+ * ordinary single-class rules: a product's own class rule of equal weight that comes later in its cascade wins, and
+ * a reset on a bare element (`button`, `h3`) does not override them.
  */
 
 :where(:root) {

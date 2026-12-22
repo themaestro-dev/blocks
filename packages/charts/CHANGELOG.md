@@ -27,7 +27,8 @@ The first version. It draws what `@themaestro/dashboards` defines, with Apache E
   negative, reference and band roles, the custom properties it already has. Each is resolved through a hidden probe
   element, so `light-dark()`, `oklch()` and a nested `var()` give a colour the canvas can use, and resolved again, with
   no reload, when `prefers-color-scheme` changes or `class`, `style` or `data-theme` of `<html>` does. A role left
-  unnamed takes its `--mc-*` property.
+  unnamed takes its `--mc-*` property. `<ChartTheme>` also sets each `--mc-*` property it is given a token for to that
+  token on its own element, so the panel's HTML (card, title, border, button) follows the product's colours too.
 - Every panel is also a table, in the server-rendered HTML, with the columns' titles as headers and the figures
   formatted as the chart formats them. The chart's element is `role="img"` and its label says the table holds its
   figures.
@@ -35,6 +36,9 @@ The first version. It draws what `@themaestro/dashboards` defines, with Apache E
   that currency, `percent` as a percentage, `count` as a number, a time as `Intl.DateTimeFormat` gives it.
 - Text stays text: a title, a note, a category or a series name reaches the page as React text, and reaches an ECharts
   tooltip escaped. No formatter, colour, style, HTML or function is read from a definition or a row.
+- A figure that is missing (null, not a number, NaN) is shown as nothing, never as `NaN` or `0`: blank in the table, a gap
+  in a line or a sparkline, a waterfall step not drawn (and the running figure unknown after it until a subtotal), a
+  Sankey flow or a band that cannot be drawn left out, and the panel says so; a tile shows no change.
 - `styles.css`: layout and the `--mc-*` defaults, and nothing else. No CSS framework; every class name begins `mc-`.
 - `@themaestro/dashboards` is a dependency at the same version, imported only from its `./definition` subpath, for
   types. `react` and `react-dom` 19 or later are peer dependencies.

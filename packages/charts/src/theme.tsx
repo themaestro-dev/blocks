@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 /** The roles a colour plays, besides the series. */
 export const COLOR_ROLES = ["text", "muted", "grid", "surface", "positive", "negative", "reference", "band"] as const;
@@ -138,6 +138,23 @@ export function resolveColors(host: Element, tokens: FullTokens): ThemeColors {
   }
 }
 
+/**
+ * The `--mc-*` properties of a theme, each set to the product's token for its role, so that the HTML of a panel (its
+ * card, title, border, button and notes, which `styles.css` colours with `var(--mc-*)`) takes the product's colours
+ * as the canvas does, in light and dark, with nothing resolved in script. A role whose token is its own `--mc-*`
+ * property is left alone: `--mc-text: var(--mc-text)` would be a cycle.
+ */
+export function themeStyle(tokens: FullTokens): Record<string, string> {
+  const style: Record<string, string> = {};
+  const set = (property: string, token: string) => {
+    const reference = asVar(token);
+    if (reference !== `var(${property})`) style[property] = reference;
+  };
+  tokens.series.forEach((token, i) => set(`--mc-series-${i + 1}`, token));
+  for (const role of COLOR_ROLES) set(`--mc-${role}`, tokens[role]);
+  return style;
+}
+
 const sameColors = (a: ThemeColors, b: ThemeColors) => JSON.stringify(a) === JSON.stringify(b);
 
 /** What a component under a theme reads. */
@@ -184,6 +201,8 @@ export function ChartTheme({ tokens, children }: { tokens?: ThemeTokens; childre
     };
   }, [key]);
 
+  const style = useMemo(() => themeStyle(full) as CSSProperties, [full]);
+
   const value = useMemo<ThemeValue>(
     () => ({
       colors,
@@ -203,7 +222,7 @@ export function ChartTheme({ tokens, children }: { tokens?: ThemeTokens; childre
   );
 
   return (
-    <div className="mc-theme" ref={host}>
+    <div className="mc-theme" ref={host} style={style}>
       <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
     </div>
   );

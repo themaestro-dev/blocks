@@ -121,6 +121,53 @@ describe("waterfall", () => {
   });
 });
 
+describe("figures that are missing", () => {
+  const wf = (data: Record<string, unknown>[]) => inputOf(panelOf("waterfall", { x: "label", y: "in", subtotal: "flag" }), { rows: data });
+  const text = (built: Built) => JSON.stringify(built.table) + JSON.stringify(built.option, (_k, v) => (typeof v === "function" ? undefined : v));
+
+  it("leaves a waterfall's missing step blank, and the running figure unknown after it until a subtotal gives one", () => {
+    const data = [
+      { label: "Start", in: 100, flag: true },
+      { label: "Lost", in: null, flag: false },
+      { label: "After", in: -20, flag: false },
+      { label: "Sub", in: 90, flag: true },
+      { label: "Next", in: 10, flag: false },
+    ];
+    expect(stepsOf(data, "label", "in", "flag").map((s) => [s.start, s.end])).toEqual([[0, 100], [undefined, undefined], [undefined, undefined], [0, 90], [90, 100]]);
+    const built = buildPanel(wf(data));
+    const euro = (n: number) => new Intl.NumberFormat("nl-NL", { style: "currency", currency: "EUR" }).format(n);
+    expect(built.table.rows.map((r) => r.slice(1))).toEqual([[euro(100), euro(100)], ["", ""], [euro(-20), ""], [euro(90), euro(90)], [euro(10), euro(100)]]);
+    expect(text(built)).not.toMatch(/NaN/);
+    expect(built.notice).toMatch(/missing/);
+    const values = (seriesOf(built)[0]!.data as { value: unknown[] }[]).map((d) => d.value);
+    expect(values[1]).toEqual([1, null, null]);
+    expect(values[2]).toEqual([2, null, null]);
+    // ECharts draws what it can and does not fail on the rest.
+    expect(draw(built.option).svg).toContain("<svg");
+  });
+
+  it("treats NaN and a missing key as missing too, and says nothing where nothing is missing", () => {
+    const built = buildPanel(wf([{ label: "A", in: Number.NaN, flag: false }, { label: "B", flag: false }]));
+    expect(built.table.rows).toEqual([["A", "", ""], ["B", "", ""]]);
+    expect(buildPanel(wf([{ label: "A", in: 5, flag: false }])).notice).toBeUndefined();
+  });
+
+  it("leaves out a Sankey flow with no figure, says so, and keeps it blank in the table", () => {
+    const built = buildPanel(inputOf(panelOf("sankey", { source: "label", target: "to", value: "in" }), { rows: [{ label: "A", to: "B", in: 5 }, { label: "B", to: "C", in: null }] }));
+    expect((seriesOf(built)[0] as unknown as { links: unknown[] }).links).toHaveLength(1);
+    expect(built.notice).toMatch(/missing/);
+    expect(built.table.rows[1]![2]).toBe("");
+  });
+
+  it("leaves out a band that has a hole in its edges, draws the lines, and says so", () => {
+    const data = rows.map((r, i) => (i === 1 ? { ...r, high: null } : r));
+    const built = buildPanel(inputOf(panelOf("band", { x: "period", y: ["in"], low: "low", high: "high" }), { rows: data }));
+    expect(seriesOf(built).map((s) => s.type)).toEqual(["line"]);
+    expect(built.notice).toMatch(/missing/);
+    expect(text(built)).not.toMatch(/NaN/);
+  });
+});
+
 describe("sankey", () => {
   const flows = (pairs: [string, string, number][]) => pairs.map(([label, to, n]) => ({ label, to, in: n }));
   const sk = (pairs: [string, string, number][]) => inputOf(panelOf("sankey", { source: "label", target: "to", value: "in" }), { rows: flows(pairs) });

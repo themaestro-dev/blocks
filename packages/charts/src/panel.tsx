@@ -75,11 +75,8 @@ function KindPanel({ panel, columns, rows, locale, headingLevel = 3, labels: giv
         </button>
       </div>
       {panel.note ? <p className="mc-panel-note">{panel.note}</p> : null}
-      {built.option ? (
-        <Chart option={built.option} label={labels.chartDescription(panel.title)} />
-      ) : (
-        <p className="mc-notice">{built.notice}</p>
-      )}
+      {built.notice ? <p className="mc-notice">{built.notice}</p> : null}
+      {built.option ? <Chart option={built.option} label={labels.chartDescription(panel.title)} /> : null}
       <div id={tableId} className="mc-table-wrap" data-open={shown}>
         <DataTable table={built.table} caption={panel.title} />
       </div>

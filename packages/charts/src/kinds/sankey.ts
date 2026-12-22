@@ -1,4 +1,4 @@
-import { formatNumber } from "../format.js";
+import { formatNumber, isFigure } from "../format.js";
 import type { Built } from "../types.js";
 import { asList, columnOf, frame, tableOf, tipHtml, tooltipLook, type BuildInput } from "./common.js";
 
@@ -28,12 +28,15 @@ export function buildSankey({ panel, columns, rows, locale, colors, labels }: Bu
   const valueKey = asList(panel.encode.value)[0] as string;
   const valueColumn = columnOf(columns, valueKey);
   const table = tableOf(columns, [sourceKey, targetKey, valueKey], rows, locale);
-  const flows = rows.map((row) => ({ source: String(row[sourceKey]), target: String(row[targetKey]), value: row[valueKey] as number }));
+  // A flow with no figure is not drawn (the table shows it blank), and the panel says so.
+  const drawn = rows.filter((row) => isFigure(row[valueKey]));
+  const flows = drawn.map((row) => ({ source: String(row[sourceKey]), target: String(row[targetKey]), value: row[valueKey] as number }));
   if (hasLoop(flows)) return { option: null, notice: labels.loop, table };
 
   const names = [...new Set(flows.flatMap((f) => [f.source, f.target]))];
   return {
     table,
+    ...(drawn.length === rows.length ? {} : { notice: labels.missing }),
     option: {
       ...frame(colors),
       legend: { show: false },

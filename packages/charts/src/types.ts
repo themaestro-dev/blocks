@@ -33,6 +33,8 @@ export interface Labels {
   range: string;
   /** What a panel says when its kind cannot be drawn from its rows. */
   cannotDraw: string;
+  /** What a panel says when some of its figures are missing and so are not drawn; the table shows them blank. */
+  missing: string;
   /** A Sankey whose flows form a loop. */
   loop: string;
   /** What a panel says when its query gave no row. */
@@ -46,6 +48,7 @@ export const DEFAULT_LABELS: Labels = {
   running: "Running figure",
   range: "Range",
   cannotDraw: "This panel cannot be drawn.",
+  missing: "Some figures are missing, and are not drawn.",
   loop: "This panel cannot be drawn: a Sankey cannot draw a loop, and its flows run in one. Its figures are in the table.",
   noRows: "There are no rows.",
 };

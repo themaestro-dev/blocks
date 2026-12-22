@@ -155,6 +155,21 @@ describe("tile", () => {
     await view.unmount();
   });
 
+  it("shows a missing change as nothing, never as 0% in a colour, and a gap in the sparkline, never a 0", async () => {
+    const panel = tile("t", { value: "in", delta: "chg", spark_x: "day", spark_y: "in" });
+    const data = [
+      { day: "2026-01-01", in: 100, chg: 0.05 },
+      { day: "2026-01-02", in: null, chg: null },
+    ];
+    const view = await mount(wrap(<ChartPanel panel={panel} columns={tileColumns} rows={data} locale="en-US" />));
+    expect(view.container.querySelector(".mc-tile-delta")).toBeNull();
+    expect(view.container.querySelector(".mc-tile-value")!.textContent).toBe("\u2013");
+    expect(view.container.textContent).not.toMatch(/NaN|0%/);
+    await vi.waitFor(() => expect(drawn.charts[0]?.options).toHaveLength(1));
+    expect(((drawn.charts[0]!.options[0] as Loose)["series"][0] as { data: unknown[] }).data).toEqual([100, null]);
+    await view.unmount();
+  });
+
   it("shows the figure alone where there is no delta and no sparkline", async () => {
     const view = await mount(<ChartPanel panel={tile("t", { value: "in" })} columns={tileColumns} rows={series} locale="en-US" />);
     expect(view.container.querySelector(".mc-tile-value")!.textContent).toBe(new Intl.NumberFormat("en-US", { style: "currency", currency: "EUR" }).format(1234.5));
