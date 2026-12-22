@@ -23,6 +23,12 @@ It does not draw anything (that is `@themaestro/charts`), decide who may see a d
 1. Write your catalogue, or cite the decision that says which figures the product offers.
 2. Add the package, pinned in your lock file: `npm install --save-exact @themaestro/dashboards`.
 3. Make the catalogue with `defineCatalogue`, and read a definition with `validateDashboard(definition, catalogue)`.
+4. Resolve a dashboard on the server, with the reader's own context: `resolveDashboard(definition, catalogue, context)`
+   runs each panel's query and checks its rows against the columns it declared.
+5. Give a store (`DashboardStore`: `list`, `get`, `save` over your own context; a stale revision throws `StaleRevision`)
+   and mount `dashboardTools({ catalogue, store })` on your MCP surface, beside your own tools, or leave them out.
+   `memoryStore()` is for tests and examples, never for production. A store throws sentences an assistant may read: what
+   it throws reaches the assistant's model as the message of an error.
 
 ## 4. How to try it
 

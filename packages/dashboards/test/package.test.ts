@@ -45,7 +45,7 @@ describe("the package", () => {
 
   it("imports nothing of the connector at run time", () => {
     for (const file of readdirSync(join(dir, "src"))) {
-      expect(readFileSync(join(dir, "src", file), "utf8"), file).not.toMatch(/mcp-connector/);
+      expect(readFileSync(join(dir, "src", file), "utf8"), file).not.toMatch(/(from|import)\s*\(?\s*["']@themaestro\/mcp-connector/);
     }
   });
 });

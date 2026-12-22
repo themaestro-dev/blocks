@@ -27,3 +27,11 @@ The first version.
   rows), and a query that throws gives its message as that panel's error and stops no other panel. A definition
   `validateDashboard` refuses runs no query and throws `InvalidDashboard`, naming the faults.
 - `Query<Context>`: a product's query, `QueryDescriptor` with `run(context, params)`, generic over the product's context.
+- `dashboardTools({ catalogue, store })`: four tools in the shape `@themaestro/mcp-connector` takes, which the package
+  does not depend on at run time (it is a development dependency, for a test): `list_dashboard_queries`,
+  `list_dashboards`, `read_dashboard` (the current version, or `version`, with the current `revision`) and
+  `save_dashboard` (validates, then saves a new version over the `revision` read; a stale revision is refused with the
+  current one, and the faults of a definition are refused as one message listing each by its path). The three reads say
+  `readOnlyHint`, `save_dashboard` says `destructiveHint: false`. No tool runs a query, returns a row or deletes.
+- `DashboardStore<Context>`, the contract a product keeps (`list`, `get`, `save`), with `StaleRevision` and
+  `NotFound`, and `memoryStore()` for tests and examples, never for production.
