@@ -1,0 +1,31 @@
+{
+  "name": "@themaestro/dashboards",
+  "version": "0.1.0",
+  "description": "A dashboard as a stored definition: its validation against a product's catalogue of queries, the running of each panel's query in the reader's own context, and the MCP tools an assistant uses to compose one. It computes no figure.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/themaestro-dev/blocks.git",
+    "directory": "packages/dashboards"
+  },
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "files": ["dist", "CHANGELOG.md", "ADOPT.md"],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./definition": { "types": "./dist/definition.d.ts", "default": "./dist/definition.js" }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "ajv": "8.20.0"
+  },
+  "devDependencies": {
+    "@themaestro/mcp-connector": "0.2.0"
+  }
+}
