@@ -97,6 +97,20 @@ describe("dashboardTools", () => {
       expect(JSON.stringify(result)).not.toContain('"run"');
     });
 
+    it("gives a column's key, title, type and unit and nothing else, and a function on a column does not stop it", async () => {
+      const column = { key: "in", title: "In", type: "number" as const, unit: "EUR", secret: "x", format: () => "y" };
+      const plain = { key: "label", title: "Label", type: "category" as const, hint: 1 };
+      const query = { ...tags(), columns: [plain, column] } as Query<Context>;
+      delete (query as Loose).kinds;
+      const world = dashboardTools({ catalogue: defineCatalogue([query]), store: memoryStore<Context>() });
+      const list = world.find((t) => t.name === "list_dashboard_queries")!;
+      const result = (await list.run({ person: ann, context: ctxAnn, channel: "c", client: "c", arguments: {} })) as Loose;
+      expect(result.queries[0].columns).toEqual([
+        { key: "label", title: "Label", type: "category" },
+        { key: "in", title: "In", type: "number", unit: "EUR" },
+      ]);
+    });
+
     it("gives a copy: what the assistant's side does to it changes nothing of the catalogue", async () => {
       const { call } = setup();
       const result = (await call("list_dashboard_queries", {})) as Loose;
@@ -156,6 +170,20 @@ describe("dashboardTools", () => {
       expect(refused).toBeInstanceOf(Error);
       expect(refused.message).toContain("3 faults");
       for (const path of ["/title", "/panels/0/formatter", "/panels/0/encode/y/1"]) expect(refused.message).toContain(`- ${path}:`);
+      expect(await store.list(ctxAnn)).toEqual([]);
+    });
+
+    it("refuses a definition with a property on a list or a hole in one, and stores nothing", async () => {
+      const { call, store } = setup();
+      const onList = structuredClone(dashboard()) as Loose;
+      onList.panels[0].encode.y.formatter = "<b>";
+      await expect(call("save_dashboard", { definition: onList })).rejects.toThrow(/- \/panels\/0\/encode\/y\/formatter:/);
+      const holey = structuredClone(dashboard()) as Loose;
+      delete holey.panels[0].encode.y[1];
+      await expect(call("save_dashboard", { definition: holey })).rejects.toThrow(/- \/panels\/0\/encode\/y\/1:/);
+      const onPanels = structuredClone(dashboard()) as Loose;
+      onPanels.panels.data = [1];
+      await expect(call("save_dashboard", { definition: onPanels })).rejects.toThrow(/- \/panels\/data:/);
       expect(await store.list(ctxAnn)).toEqual([]);
     });
 

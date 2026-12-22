@@ -92,7 +92,7 @@ export function dashboardTools<Context>(options: {
             title: q.title,
             description: q.description,
             params: q.params,
-            columns: q.columns,
+            columns: q.columns.map(({ key, title, type, unit }) => ({ key, title, type, ...(unit !== undefined ? { unit } : {}) })),
             kinds: q.kinds ?? PANEL_KINDS,
           })),
         ),

@@ -53,6 +53,28 @@ describe("validateDashboard", () => {
       expect(paths(cyclic)).toEqual(["/panels/0/encode/self"]);
     });
 
+    it("refuses a property on a list that is not an item, wherever the list is", () => {
+      const onPanels = with1((d) => (d.panels.data = [1, 2, 3]));
+      expect(faultsOf(onPanels)).toEqual([expect.objectContaining({ path: "/panels/data" })]);
+      const onEncode = with1((d) => (d.panels[0].encode.y.formatter = "<b>"));
+      expect(faultsOf(onEncode)).toEqual([expect.objectContaining({ path: "/panels/0/encode/y/formatter" })]);
+      expect(paths(with1((d) => (d.panels[0].encode.y[-1] = "in")))).toEqual(["/panels/0/encode/y/-1"]);
+      expect(paths(with1((d) => (d.panels[0].encode.y["01"] = "in")))).toEqual(["/panels/0/encode/y/01"]);
+    });
+
+    it("refuses a hole in a list", () => {
+      const holey = with1((d) => {
+        d.panels[0].encode.y = ["in", "out", "total"];
+        delete d.panels[0].encode.y[1];
+      });
+      expect(faultsOf(holey)).toEqual([expect.objectContaining({ path: "/panels/0/encode/y/1" })]);
+      // eslint-disable-next-line no-sparse-arrays
+      expect(paths(with1((d) => (d.panels[0].encode.y = ["in", , "out"])))).toEqual(["/panels/0/encode/y/1"]);
+      expect(paths(with1((d) => (d.panels[0].encode.y.length = 5)))).toEqual(
+        ["/panels/0/encode/y/3", "/panels/0/encode/y/4"],
+      );
+    });
+
     it("refuses what is not an object", () => {
       for (const bad of [null, [], "x", 1, undefined]) expect(faultsOf(bad)).toHaveLength(1);
     });

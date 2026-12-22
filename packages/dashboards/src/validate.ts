@@ -70,7 +70,14 @@ function dataFaults(value: unknown, path: string, faults: Faults, ancestors: unk
     return;
   }
   if (Array.isArray(value)) {
-    value.forEach((item, index) => dataFaults(item, at(path, index), faults, [...ancestors, value]));
+    // A list holds its items and nothing else: no property that is not an index, and no hole.
+    for (const key of Object.keys(value))
+      if (!(/^(0|[1-9]\d*)$/.test(key) && Number(key) < value.length))
+        faults.push({ path: at(path, key), message: "A list holds its items only; a definition never carries a property on a list." });
+    for (let index = 0; index < value.length; index++) {
+      if (!(index in value)) faults.push({ path: at(path, index), message: "A list with a hole in it; a definition holds JSON data only." });
+      else dataFaults(value[index], at(path, index), faults, [...ancestors, value]);
+    }
     return;
   }
   const prototype = Object.getPrototypeOf(value);

@@ -93,8 +93,10 @@ export interface DashboardStore<Context> {
 
 /**
  * A store in memory, **for tests and examples, never for production**: it keeps nothing past the process, and it
- * is as private as `scope` makes it. `scope` names whose dashboards a context sees; the default is the context
- * itself where it is a string, else its JSON, so two contexts that are not equal never see each other's.
+ * is as private as `scope` makes it. `scope` names whose dashboards a context sees. The default is the context
+ * itself where it is a string, else its JSON text: two contexts whose JSON is the same share one scope, including
+ * contexts that differ only in what JSON leaves out (a function, an `undefined` field), and `undefined` or a
+ * function as a context is the scope `""`. Give `scope` where a context holds more than its JSON says.
  */
 export function memoryStore<Context = string>(
   options: { scope?: (context: Context) => string; now?: () => Date } = {},
