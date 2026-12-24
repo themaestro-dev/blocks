@@ -1,0 +1,97 @@
+// The specification of the architecture map (ADR-0051 §3): the element kinds, the tags, the
+// relationship kinds and the metadata keys.
+//
+// Every product's LikeC4 project holds the same definitions, so one landscape reads all of them. A
+// model that uses a kind, a tag or a relationship kind this file does not define fails its check.
+// It is a copy: change it in themaestro-dev/maestro, and copy it on.
+//
+// Metadata keys. LikeC4 does not declare metadata keys, so this is their declaration:
+//
+//   stub_of      on an element tagged #stub: the id of the element it stands for, in the product
+//                that owns it, such as 'maestro/identity'. The landscape joins the stub to that
+//                product's own model; a stub never declares the insides of what it stands for.
+//   observed_as  on the element runtime-service observes: '<application>/<environment>', as
+//                runtime-service names an instance, such as 'maestro/production'. Drift (MAP5)
+//                compares the declared layer with the observed one through it.
+//   gives        on an element tagged #block (a building block, ADR-0081 §3.2): what a product gets
+//                by using it, a sentence.
+//   contract     on a #block: where its interface is described — a path, a package and its version
+//                range, such as '@themaestro/mcp-connector ^0.2.0', or an address.
+//   adopt        on a #block: how to take it into use — a path to the steps, or their address.
+//   topic        on a #block: the Topic it answers, such as 'Identity'. Optional; the three above are
+//                not, and a block without one of them is refused.
+//
+// A path is from the root of the repository whose model marks the block; a document kept in another
+// repository is named by its address.
+//
+// Every connection is drawn solid here, and colour is the kinds' own. The console draws a
+// connection's provenance with its line and a change set's moves with colour (ADR-0051 §5).
+
+specification {
+
+  // --- elements: one kind for each box the map draws -------------------------------------------
+
+  element person {
+    notation 'Person: a human or an agent who uses a product'
+    style {
+      shape person
+    }
+  }
+
+  element product {
+    notation 'Product: C4\'s software system'
+  }
+
+  element external {
+    notation 'External system: one no product of the tenant\'s owns'
+    style {
+      color gray
+    }
+  }
+
+  element container {
+    notation 'Container: a part of a product that runs and stores on its own; at most nine in a product'
+  }
+
+  element module {
+    notation 'Module: C4\'s component, a part of a container: a function, a table, a bucket, a queue or a part of its code'
+    style {
+      shape component
+    }
+  }
+
+  // --- provenance: how an element or a connection is known -------------------------------------
+  // A model is the declared layer, so what it says is #declared unless it is tagged otherwise.
+
+  tag declared
+  tag observed
+  tag inferred
+  tag curated
+
+  // Another product's element, named so that a connection can reach it (metadata: stub_of).
+  tag stub
+
+  // --- building blocks --------------------------------------------------------------------------
+
+  // A part offered to products to build on (metadata: gives, contract, adopt, topic). A block is
+  // marked where it lives, never on a stub: a tenant's own in its product's model, a shared one in
+  // the shared repository's own.
+  tag block
+
+  // --- connections ------------------------------------------------------------------------------
+
+  // A request that waits for its answer: HTTP, MCP.
+  relationship calls {
+    line solid
+  }
+
+  // A message that does not wait: an event on a topic, a queue or a bus, or a webhook delivery.
+  relationship sends {
+    line solid
+  }
+
+  // Reading and writing data in a table or a bucket.
+  relationship stores {
+    line solid
+  }
+}

@@ -19,6 +19,7 @@ describe("workflow files", () => {
   it("are there", () => {
     expect(files).toContain("checks.yml");
     expect(files).toContain("release.yml");
+    expect(files).toContain("architecture.yml");
   });
 
   describe.each([...workflows])("%s", (_name, { text, doc }) => {
@@ -77,6 +78,28 @@ describe("checks.yml", () => {
 
   it("never publishes", () => {
     expect(text).not.toMatch(/npm publish|NPM_TOKEN/);
+  });
+});
+
+describe("architecture.yml", () => {
+  const { doc, text } = workflows.get("architecture.yml")!;
+
+  it("checks the model on every pull request, whatever it changes, and on pushes to main", () => {
+    const on = doc.on as Record<string, unknown>;
+    expect(Object.keys(on).sort()).toEqual(["pull_request", "push"]);
+    expect(on["pull_request"]).toBeNull();
+    expect(on["push"]).toEqual({ branches: ["main"] });
+  });
+
+  it("validates the model and then checks its blocks, holding no secret and writing nothing", () => {
+    const runs = (doc.jobs["architecture"]!.steps ?? []).map((s) => s.run ?? "");
+    const at = (needle: RegExp) => runs.findIndex((r) => needle.test(r));
+    expect(at(/likec4@\$LIKEC4" validate --max-warnings 0 architecture/)).toBeGreaterThan(-1);
+    expect(at(/validate/)).toBeLessThan(at(/export json/));
+    expect(at(/export json/)).toBeLessThan(at(/check-architecture\.mjs/));
+    expect(text).toMatch(/LIKEC4: \d+\.\d+\.\d+\n/);
+    expect(doc.permissions).toEqual({ contents: "read" });
+    expect(text).not.toMatch(/secrets\./);
   });
 });
 

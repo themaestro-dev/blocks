@@ -17,11 +17,12 @@ a check refuses one (see [CONTRIBUTING.md](CONTRIBUTING.md)). Examples use inven
 packages/<package>/       one block: package.json, src/, test/, CHANGELOG.md, ADOPT.md
 packages/dashboards/      a dashboard as a stored definition, its validation, resolving, and the tools to compose one
 packages/charts/          React components that draw a resolved dashboard with ECharts, in a product's own colours
+architecture/             the model of the shared blocks, for the architecture map: see its README.md
 examples/dashboards/      a static page that draws an invented dashboard with every kind; private, `npm run example`
 packages/example/         an empty block that proves the layout; private, never published
-scripts/                  the deny-list check and the release tag check
+scripts/                  the deny-list check, the release tag check and the architecture model's check
 tests/                    tests of those scripts and of the workflow files
-.github/workflows/        checks.yml (every pull request) and release.yml (a pushed tag)
+.github/workflows/        checks.yml and architecture.yml (every pull request) and release.yml (a pushed tag)
 ```
 
 It is an npm workspace: TypeScript, ESM, Node 22 and later.
@@ -46,6 +47,10 @@ and `main` is protected: pull requests only, these checks required, a person mer
 | `audit` | `npm audit`, failing at high severity |
 | `licenses` | refuses a dependency whose licence is not in `.licenses-allowed` |
 | `deny-list` | refuses any name or host of the deny list, held as the repository secret `TENANT_DENY_LIST`, in a file, a path, a commit message or an author; it prints a place and an entry's number, never the entry |
+
+Beside them, [`architecture.yml`](.github/workflows/architecture.yml) checks the [model of the shared
+blocks](architecture/README.md) on the same events, with no secret: it fails a model that does not parse,
+and a building block that does not say what it gives, its contract and how to take it into use.
 
 A pull request **from a fork** gets no secret and cannot publish. Its `deny-list` job is skipped with a
 notice, and the check runs again on the merge to `main`. On `main` and on a pull request from this

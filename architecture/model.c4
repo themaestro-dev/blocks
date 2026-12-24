@@ -1,0 +1,25 @@
+// The model of the shared building blocks: the declared layer of the product `blocks` on the
+// architecture map (ADR-0051 §2–§3; ADR-0081 §3.2). Each element's id is `blocks/<name>`, which is
+// what another product's stub names in `stub_of`. Change it in the pull request that changes what it
+// describes. It holds nothing of any tenant's.
+
+model {
+
+  blocks = product 'blocks' {
+    technology 'themaestro-dev/blocks'
+    description 'The shared building blocks of the maestro method: versioned npm packages any product may take.'
+
+    // A building block: a shared package, taken at a version (ADR-0081 §3.2, §3.7).
+    mcp-connector = container 'MCP connector package' {
+      #block
+      technology 'TypeScript · @themaestro/mcp-connector'
+      description 'The server side of the connector a product\'s people reach it by from their own assistant. A product supplies its tools and what each person may reach.'
+      metadata {
+        gives 'A connector for the assistant of each person a product signs in: the address, its 401 and sign-in discovery, the admission of a token, the host rule, the protocol and the tool list, so the product writes only its tools and what each person may reach.'
+        contract '@themaestro/mcp-connector ^0.2.0'
+        adopt 'packages/mcp-connector/ADOPT.md'
+        topic 'Integration'
+      }
+    }
+  }
+}
