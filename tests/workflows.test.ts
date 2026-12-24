@@ -105,6 +105,15 @@ describe("release.yml", () => {
     expect(at(/npm test|vitest/)).toBeLessThan(at(/npm publish/));
   });
 
+  it("builds every package before it tests the tagged one, whose tests may import another", () => {
+    const runs = (doc.jobs["release"]!.steps ?? []).map((s) => s.run ?? "");
+    const build = runs.findIndex((r) => /npm run build/.test(r));
+    expect(runs[build]).toBe("npm run build");
+    expect(build).toBeLessThan(runs.findIndex((r) => /npm test|vitest/.test(r)));
+    expect(runs.filter((r) => /npm publish/.test(r))).toHaveLength(1);
+    expect(runs.find((r) => /npm publish/.test(r))).toMatch(/npm publish -w /);
+  });
+
   it("publishes from the environment npm, whose secret the token is, so no other branch's workflow reads it", () => {
     const release = doc.jobs["release"]!;
     expect(release.environment).toBe("npm");
