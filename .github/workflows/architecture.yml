@@ -1,0 +1,38 @@
+# The check of this repository's architecture model (architecture/README.md), on every pull request and
+# every push to main, on GitHub's own runner with no secret. It runs on every one, whatever changed, so
+# that `main` may require it. It loads the model nowhere.
+name: architecture
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: architecture-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  architecture:
+    name: architecture
+    runs-on: ubuntu-latest
+    env:
+      # The one place the LikeC4 CLI's version is pinned; architecture/README.md previews with the same.
+      LIKEC4: 1.61.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Validate the model
+        run: npx --yes "likec4@$LIKEC4" validate --max-warnings 0 architecture
+      # --no-use-dot: likec4's bundled Graphviz needs nothing installed.
+      - name: Export the model
+        run: npx --yes "likec4@$LIKEC4" export json --no-use-dot --project blocks -o "$RUNNER_TEMP/model.json" architecture
+      - name: Every block says what it gives, its contract and how to take it into use
+        run: node scripts/check-architecture.mjs "$RUNNER_TEMP/model.json"

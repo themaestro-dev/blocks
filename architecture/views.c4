@@ -1,0 +1,22 @@
+// The views of the shared building blocks' model: how CI draws it and how a person previews it.
+
+views {
+
+  view index {
+    title 'Landscape'
+    description 'The shared building blocks. Zoom into blocks to see each one.'
+
+    include *
+    include
+      blocks with {
+        navigateTo blocks
+      }
+  }
+
+  view blocks of blocks {
+    title 'blocks'
+    description 'The shared building blocks.'
+
+    include *
+  }
+}
